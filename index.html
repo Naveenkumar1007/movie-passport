@@ -80,6 +80,7 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 .days i.l1{background:#3ee6c4}.days i.l2{background:#ffb547}.days i.l3{background:#ff5c7a}
 #tip{position:fixed;z-index:20;max-width:240px;background:#fff;color:#120f2b;font-weight:600;font-size:14px;padding:8px 12px;border-radius:12px;box-shadow:0 6px 20px #0009;pointer-events:none}
 .days i{-webkit-touch-callout:none;user-select:none}
+.spent{display:block;color:var(--sun);font-size:12px}
 </style>
 </head>
 <body>
@@ -172,27 +173,29 @@ function detail(e){
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
 }
 function cal(key,l){
- if(!/^\d{4}(-\d{2})?$/.test(key))return '';
+ if(!/^\d{4}$/.test(key))return '';
  const year=+key.slice(0,4),months=key.length===4?[...Array(12).keys()]:[+key.slice(5)-1];
  const count={},names={};l.forEach(e=>{count[e.date]=(count[e.date]||0)+1;(names[e.date]=names[e.date]||[]).push(e.title)});
- return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" ${names[d]?`data-day="${d}" data-names="${esc(names[d].join(', '))}"`:''}></i>`}).join('')}</span></span>`).join('')+'</span>';
+ return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><b class="spent">${money(sum(l.filter(e=>e.type==='Theatre'&&+String(e.date).slice(5,7)===m+1)))}</b><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" ${names[d]?`data-day="${d}" data-names="${esc(names[d].join(', '))}"`:''}></i>`}).join('')}</span></span>`).join('')+'</span>';
 }
 const hideTip=()=>$('#tip')?.remove();
-document.addEventListener('pointerdown',ev=>{
+function showTip(el){
  hideTip();
- const {day,names}=ev.target.dataset;if(!day)return;
- const t=document.createElement('div'),r=ev.target.getBoundingClientRect();
+ const {day,names}=el.dataset;if(!day)return;
+ const t=document.createElement('div'),r=el.getBoundingClientRect();
  t.id='tip';t.textContent=names+' ('+day.split('-').reverse().join('/')+')';
  document.body.appendChild(t);
  t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px';
  t.style.top=Math.max(8,r.top-t.offsetHeight-8)+'px';
-});
+}
+document.addEventListener('pointerdown',ev=>showTip(ev.target));
+document.addEventListener('pointerover',ev=>{if(ev.pointerType==='mouse')showTip(ev.target)});
 addEventListener('scroll',hideTip,{passive:true});
 function summaries(){
  const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));
  if(period&&g[period]){
   const l=g[period],th=l.filter(e=>e.type==='Theatre'),all=sum(th)||1;
-  return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${hero(l)}${cal(period,l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}<h2>Movies watched</h2>${grid(l)}`;
+  return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${period.length===4?'':grid(l)+'<br>'}${hero(l)}${cal(period,l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}`;
  }
  return `<div class="row">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`
  +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent${cal(k,l)}</button>`}).join('')||'<p>Log a movie to see your summary.</p>');
