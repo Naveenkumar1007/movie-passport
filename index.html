@@ -44,6 +44,12 @@ article img{float:right;width:80px;border-radius:8px;margin-left:10px}
 h3{margin:0;color:var(--gold)}
 p{margin:4px 0;color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button{padding:4px;font-size:13px;width:100%}.grid img{width:100%}footer{font-size:12px;color:var(--mute);margin-top:20px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;background:var(--gold);color:#17130b;font-size:34px;padding:0;line-height:1}
+.meter{position:relative;display:inline-block;font-size:2.6rem;letter-spacing:4px;color:#55514a;white-space:nowrap}
+.meter span{position:absolute;left:0;top:0;width:0;overflow:hidden;color:var(--gold)}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--gold)}
+textarea{width:100%}
+#view{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -65,7 +71,6 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const COSTS={ticket:'Movie ticket',parking:'Parking',snacks:'Snacks',travel:'Travel',fee:'Convenience fee',other:'Other'};
 const FIELDS=['type','venue','title','date','time','language','format','theatre','screen','row','seat','platform','rating','notes',...Object.keys(COSTS)];
 let items=[],tab='Passport',editing=null,col=null,dl=null,assets=null,ready=false,span='Monthly',busy=0,cur='₹';
-try{cur=localStorage.getItem('cur')||cur}catch(e){}
 const total=e=>Object.keys(COSTS).reduce((a,k)=>a+(+e[k]||0),0);
 const money=n=>esc(cur)+(Math.round(n*100)/100).toLocaleString();
 const seen=()=>items.filter(e=>e.type!=='Watchlist').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -93,13 +98,13 @@ function form(){
  <button type="button" class="wide" id="find">🔍 Search movie and poster</button><div class="wide" id="hits"></div>
  <div class="wide" data-for="Theatre">${inp('theatre','Theatre name / location',e.theatre,'list="th"')}</div>
  <div class="wide" data-for="OTT">${inp('platform','OTT platform',e.platform,'list="pf"')}</div>
- ${sel('language','Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Other'])}
- ${sel('format','Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','Other'])}
+ ${sel('language','Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
+ ${sel('format','Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}
  <div class="wide" data-for="Theatre" data-watched>${pic('stub',e.stub,'ticket','Add ticket photo')}</div>
  <details class="wide" data-for="Theatre" data-watched ${e.seat||e.row?'open':''}><summary>Ticket details: seat (optional)</summary><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat number(s)',e.seat)}${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}</div></details>
  <details class="wide" data-for="Theatre" data-watched open><summary>Costs (${esc(cur)})</summary><div class="two">${Object.entries(COSTS).map(([k,l])=>inp(k,l,e[k],'type="number" min="0" step="0.01" inputmode="decimal"')).join('')}<b class="wide" id="tot"></b></div></details>
- <div class="wide" data-watched><label>Your rating</label><div class="stars">${[5,4,3,2,1].map(n=>`<input type="radio" name="rating" id="r${n}" value="${n}" ${Math.round(e.rating)===n?'checked':''}><label for="r${n}" aria-label="${n} stars"><span>★</span></label>`).join('')}</div></div>
- <details class="wide" ${e.notes?'open':''}><summary>＋ Add notes</summary><textarea name="notes" rows="3" aria-label="Notes">${esc(e.notes)}</textarea></details>
+ <div class="wide" data-watched><label for="rating">Your rating: <b id="rv"></b></label><div class="meter" aria-hidden="true">★★★★★<span id="fill">★★★★★</span></div><input id="rating" type="range" name="rating" min="0" max="5" step="0.25" value="${+e.rating||0}"></div>
+ <label class="wide">Notes (optional)<textarea name="notes" rows="3">${esc(e.notes)}</textarea></label>
  <button class="main wide">Save</button></form>
  <datalist id="th">${names('theatre')}</datalist><datalist id="pf">${names('platform')}<option value="Netflix"><option value="Prime Video"><option value="JioHotstar"><option value="SonyLIV"><option value="ZEE5"></datalist>`;
 }
@@ -120,24 +125,27 @@ function summaries(){
   const th=l.filter(e=>e.type==='Theatre'),rated=l.filter(e=>+e.rating);
   return `<article><h3>${esc(name(k))}</h3><p>${th.length} theatre visits, ${l.length-th.length} OTT watches</p><p><b>${money(th.reduce((a,e)=>a+total(e),0))} spent</b></p>
   ${Object.entries(COSTS).map(([c,n])=>{const v=th.reduce((a,e)=>a+(+e[c]||0),0);return v?`<p>${n}: ${money(v)}</p>`:''}).join('')}
-  ${rated.length?`<p>Average rating ★ ${(rated.reduce((a,e)=>a+ +e.rating,0)/rated.length).toFixed(1)}</p>`:''}</article>`}).join('')||'<p>Log a movie to see your summary.</p>')
- +`<div class="row"><label>Currency symbol<input id="cur" value="${esc(cur)}" maxlength="4"></label>${dl?'<button id="csv">Download CSV</button>':''}</div>`;
+  ${rated.length?`<p>Average rating ★ ${(rated.reduce((a,e)=>a+ +e.rating,0)/rated.length).toFixed(1)}</p>`:''}</article>`}).join('')||'<p>Log a movie to see your summary.</p>');
 }
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit Cinema':'New Cinema'):'My Movie Passport';
- $('nav').innerHTML=['Passport','Add','Watchlist','Summary'].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t}</button>`).join('');
+ $('nav').innerHTML=['Passport','Watchlist','Summary'].map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t}</button>`).join('');
  const list=tab==='Watchlist'?items.filter(e=>e.type==='Watchlist'):seen();
- $('#view').innerHTML=!ready?'':tab==='Add'?form():tab==='Summary'?summaries():list.map(card).join('')||'<p>Nothing here yet. Tap Add to log a movie.</p>';
+ $('#view').innerHTML=!ready?'':tab==='Add'?form():tab==='Summary'?summaries():list.map(card).join('')||'<p>Nothing here yet. Tap + to log a movie.</p>';
+ if(ready&&tab==='Passport')$('#view').insertAdjacentHTML('beforeend','<button class="fab" data-tab="Add" aria-label="Add movie">+</button>');
  sync();
 }
 function sync(){
  const f=$('form');if(!f)return;
  const v=f.elements.venue.value,w=f.elements.status.value==='Watchlist';
  f.querySelectorAll('[data-for],[data-watched]').forEach(d=>d.hidden=(d.dataset.for&&d.dataset.for!==v)||('watched' in d.dataset&&w));
+ const rv=+f.elements.rating.value;
+ $('#rv').textContent=rv?rv+' / 5':'Not rated';
+ $('#fill').style.width=rv*20+'%';
  $('#tot').textContent='Total: '+money(total(Object.fromEntries(new FormData(f))));
 }
 document.addEventListener('input',sync);
-const LANG={en:'English',hi:'Hindi',te:'Telugu',ta:'Tamil',kn:'Kannada',ml:'Malayalam'};
+const LANG={en:'English',hi:'Hindi',te:'Telugu',ta:'Tamil',kn:'Kannada',ml:'Malayalam',ja:'Japanese',ko:'Korean'};
 let found=[];
 async function search(){
  const f=$('form'),q=f.elements.title.value.trim(),out=$('#hits');
@@ -190,17 +198,11 @@ document.addEventListener('click',async ev=>{
  if(s){span=s;draw()}
  if(edit){editing=items.find(x=>x.id===edit);tab='Add';draw();scrollTo(0,0)}
  if(del){if(b.textContent==='Tap again to delete')remove(del);else b.textContent='Tap again to delete'}
- if(b.id==='csv'){
-  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const data=[FIELDS,...items.map(e=>FIELDS.map(k=>e[k]))].map(r=>r.map(q).join(',')).join('\n');
-  try{await dl.save({filename:'movie-passport.csv',data:'\ufeff'+data})}catch(x){}
- }
 });
 function local(){
  try{items=JSON.parse(localStorage.getItem('mp'))||[]}catch(e){}
  ready=true;$('#msg').textContent='Saved only in this browser.';draw();
 }
-dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}};
 const say=t=>$('#msg').textContent=t;
 function cloudError(){say('Cloud sync failed. Check your Firebase rules and connection.')}
 function loginScreen(){
