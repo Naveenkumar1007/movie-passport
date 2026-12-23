@@ -195,7 +195,7 @@ function stats(l){
 function periods(){const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));return Object.entries(g).sort((a,b)=>b[0].localeCompare(a[0]))}
 const current=g=>Math.max(0,g.findIndex(x=>x[0]===period));
 const bars=(title,rows)=>rows.length?`<section class="panel"><h2>${title}</h2>${rows.map(([n,c])=>`<div class="rank"><span style="width:${c/rows[0][1]*100}%"></span><em>${esc(n)}</em><b>${c}</b></div>`).join('')}</section>`:'';
-const pickCard=(tag,e)=>e?`<button class="pick" data-open="${esc(e.id)}"><small>${tag}</small>${img(e.cover,'')||'<span class="blank">🎬</span>'}<b>${esc(e.title)}</b><br>★ ${esc(e.rating)}</button>`:`<div class="pick"><small>${tag}</small><p>Rate more movies to see this.</p></div>`;
+const pickCard=(tag,e)=>e?`<button class="pick" data-open="${esc(e.id)}"><small>${tag}</small><br><b>${esc(e.title)}</b><br>★ ${esc(e.rating)}</button>`:`<div class="pick"><small>${tag}</small><p>Rate more movies to see this.</p></div>`;
 function summaries(){
  const g=periods(),tabs=`<div class="switch">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`;
  if(!g.length)return tabs+'<p>Log a movie to see your summary.</p>';
