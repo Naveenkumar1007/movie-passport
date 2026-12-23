@@ -94,6 +94,7 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 .pick{background:var(--card);border-radius:22px;padding:12px;width:100%;text-align:center}
 .pick small{margin-bottom:8px;font-size:1rem}.pick img,.pick .blank{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;margin-bottom:6px}
 .wideBtn{width:100%;margin-top:18px;padding:16px}
+.filter{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -205,7 +206,6 @@ function summaries(){
  <div class="duo"><div><b>${x.th.length}</b>🎬 Theatre</div><div><b>${x.ott.length}</b>📺 OTT<small>${x.kinds.map(([n,c])=>c+' '+esc(n)).join(' · ')}</small></div></div>
  ${bars('📍 Theatre visits',x.theatres)}${bars('🗣 Languages',x.langs)}
  <div class="duo picks">${pickCard('🏆 Best',x.best)}${pickCard('👎 Worst',x.worst)}</div>
- ${span==='Monthly'?'<h2>Watched this month</h2>'+grid(l):''}
  <button id="share" class="main wideBtn">📤 Share my summary</button>`;
 }
 function share(){
@@ -238,6 +238,23 @@ function share(){
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click()}
  });
 }
+let fy='',fm='';
+function home(){
+ const all=seen(),now=new Date().toLocaleDateString('en-CA');
+ const years=[...new Set([now.slice(0,4),...all.map(e=>String(e.date||'').slice(0,4)).filter(Boolean)])].sort().reverse();
+ const names=[...Array(12).keys()].map(m=>[String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'})]);
+ const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
+ const list=all.filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
+ const filtered=fy||fm;
+ return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${names.map(([v,n])=>opt(v,n,fm)).join('')}</select></div>
+ <p>${filtered?'Selected period':'This month'}</p>${hero(filtered?list:all.filter(e=>String(e.date).startsWith(now.slice(0,7))))}
+ ${list.length?grid(list):`<p>${filtered?'No movies logged for this period.':'Tap + to log your first movie.'}</p>`}`;
+}
+document.addEventListener('change',ev=>{
+ const {id,value}=ev.target;
+ if(id==='fy')fy=value;else if(id==='fm')fm=value;else return;
+ draw();
+});
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
  const b=(t,n)=>`<button data-tab="${t}" class="${t===tab?'cur':''}">${n}</button>`;
@@ -246,7 +263,7 @@ function draw(){
  const e=items.find(x=>x.id===openId),month=new Date().toLocaleDateString('en-CA').slice(0,7);
  const wish=items.filter(x=>x.type==='Watchlist');
  $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?summaries():tab==='Watchlist'?(wish.length?grid(wish):'<p>Nothing saved to watch yet.</p>')
- :`<p>This month</p>${hero(seen().filter(x=>String(x.date).startsWith(month)))}${seen().length?grid(seen()):'<p>Tap + to log your first movie.</p>'}`;
+ :home();
  sync();
 }
 function sync(){
