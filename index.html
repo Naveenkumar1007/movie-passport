@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Movie Passport</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b170f">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="A movie journal for logging theatre visits and OTT watches, with cover and ticket photos, seat details, star ratings and itemised costs. Includes a watchlist and monthly and yearly summaries, in a dark and gold look.">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -46,11 +49,16 @@ p{margin:4px 0;color:var(--mute)}
 <body>
 <main>
 <h1 id="head">My Movie Passport</h1>
+<div id="who"></div>
 <nav></nav>
 <p id="msg" role="status">Loading your passport…</p>
 <section id="view"></section>
 <footer>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -64,11 +72,11 @@ const seen=()=>items.filter(e=>e.type!=='Watchlist').sort((a,b)=>String(b.date).
 const img=(id,alt)=>/^(https:\/\/image\.tmdb\.org|data:image)/.test(id||'')?`<img src="${esc(id)}" alt="${alt}">`:'';
 function cache(list){localStorage.setItem('mp',JSON.stringify(list))}
 async function save(e){
- try{if(col)await col.doc(e.id).set(e);else{const next=items.filter(x=>x.id!==e.id).concat(e);cache(next);items=next}return true}
+ try{if(col)col.doc(e.id).set(e).catch(cloudError);else{const next=items.filter(x=>x.id!==e.id).concat(e);cache(next);items=next}return true}
  catch(x){$('#msg').textContent='Could not save. Please try again.';return false}
 }
 async function remove(id){
- try{if(col)await col.doc(id).delete();else{const next=items.filter(x=>x.id!==id);cache(next);items=next;draw()}}
+ try{if(col)col.doc(id).delete().catch(cloudError);else{const next=items.filter(x=>x.id!==id);cache(next);items=next;draw()}}
  catch(x){$('#msg').textContent='Could not delete. Please try again.'}
 }
 const inp=(n,l,v,extra='',c='')=>`<label class="${c}">${l}<input name="${n}" value="${esc(v)}" ${extra}></label>`;
@@ -193,8 +201,44 @@ function local(){
  ready=true;$('#msg').textContent='Saved only in this browser.';draw();
 }
 dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}};
-local();
-$('#msg').textContent='Entries are saved on this phone, in this browser.';
+const say=t=>$('#msg').textContent=t;
+function cloudError(){say('Cloud sync failed. Check your Firebase rules and connection.')}
+function loginScreen(){
+ $('nav').innerHTML='';$('#who').innerHTML='';$('#head').textContent='My Movie Passport';
+ $('#view').innerHTML=`<p><label>Email<input id="email" type="email" autocomplete="email"></label></p><p><label>Password (6+ characters)<input id="pass" type="password" autocomplete="current-password"></label></p><div class="row"><button class="main" data-auth="in">Log in</button><button data-auth="up">Create account</button></div><button data-auth="reset">Forgot password</button>`;
+}
+function start(){
+ if(!window.firebase)return say('Could not load the login service. Check your internet and reopen.');
+ if(firebaseConfig.apiKey==='PASTE_HERE')return say('Setup needed: add your Firebase values to config.js.');
+ firebase.initializeApp(firebaseConfig);
+ const auth=firebase.auth(),fs=firebase.firestore();
+ let stop=null;
+ fs.enablePersistence().catch(()=>{});
+ auth.onAuthStateChanged(user=>{
+  if(stop)stop();
+  stop=null;col=null;items=[];editing=null;ready=false;tab='Passport';
+  if(!user){say('');return loginScreen()}
+  say('Loading your passport…');
+  $('#who').innerHTML=`<p>${esc(user.email)} <button data-auth="out">Log out</button></p>`;
+  col=fs.collection('users').doc(user.uid).collection('visits');
+  let old=[];try{old=JSON.parse(localStorage.getItem('mp'))||[]}catch(e){}
+  if(old.length)Promise.all(old.map(e=>col.doc(e.id).set(e))).then(()=>localStorage.removeItem('mp')).catch(cloudError);
+  stop=col.onSnapshot(s=>{items=s.docs.map(d=>d.data());ready=true;if($('#msg').textContent.startsWith('Loading'))say('');if(!$('form'))draw()},cloudError);
+  draw();
+ });
+ document.addEventListener('click',async ev=>{
+  const act=ev.target.closest('[data-auth]')?.dataset.auth;if(!act)return;
+  if(act==='out')return auth.signOut();
+  const email=$('#email').value.trim(),pass=$('#pass').value;
+  try{
+   if(act==='in')await auth.signInWithEmailAndPassword(email,pass);
+   if(act==='up')await auth.createUserWithEmailAndPassword(email,pass);
+   if(act==='reset'){await auth.sendPasswordResetEmail(email);say('If that account exists, a reset email is on its way.')}
+  }catch(x){say(x.message.replace('Firebase: ',''))}
+ });
+}
+start();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
