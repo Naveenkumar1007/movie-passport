@@ -56,6 +56,22 @@ main{position:relative}
 .big{display:block;margin:auto;width:60%;border-radius:20px}
 .bar{height:8px;border-radius:8px;background:var(--mint)}
 footer{font-size:12px;color:var(--mute);margin-top:24px}
+form{gap:16px}
+form section{background:#1e1a43cc;border:1px solid var(--line);border-radius:24px;padding:16px}
+form section h2{margin:0 0 10px;color:var(--sun)}
+.close{justify-self:start;width:auto;border:0;background:none;color:var(--mute);padding:0}
+.stage{position:relative;display:flex;justify-content:center;padding:22px;border-radius:28px;overflow:hidden;background:linear-gradient(135deg,#3b1d63,#173f5c)}
+.stage::before{content:"";position:absolute;inset:-30px;background:var(--art) center/cover;filter:blur(22px) brightness(.55)}
+.stage .cover{position:relative;width:170px;box-shadow:0 18px 40px #0009}
+.search{display:flex;gap:8px}.search input{flex:1;font-size:1.25rem;font-weight:600}
+.stub .tear{margin-top:16px;padding-top:16px;border-top:2px dashed var(--mute)}
+.cost{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:1rem;color:var(--ink)}
+.cost input{width:120px;text-align:right;padding:8px 12px}
+.total{margin-top:14px;padding:12px;border-radius:16px;background:var(--grad);color:#1a0b1e;font-weight:800;text-align:center;font-size:1.2rem}
+.verdict{text-align:center}
+#stars{display:flex;justify-content:center;touch-action:pan-y;cursor:pointer;user-select:none}
+#stars span{font-size:3.6rem;line-height:1.1;width:1.15em;background:linear-gradient(90deg,var(--sun) var(--f,0%),#4b4488 var(--f,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:16px;box-shadow:0 8px 24px #000a}
 </style>
 </head>
 <body>
@@ -79,7 +95,7 @@ const FIELDS=['type','venue','title','date','time','language','format','theatre'
 let items=[],tab='Passport',editing=null,col=null,dl=null,assets=null,ready=false,span='Monthly',busy=0,cur='₹';
 const total=e=>Object.keys(COSTS).reduce((a,k)=>a+(+e[k]||0),0);
 const money=n=>esc(cur)+(Math.round(n*100)/100).toLocaleString();
-const seen=()=>items.filter(e=>e.type!=='Watchlist').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+const seen=()=>items.filter(e=>e.type!=='Watchlist').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 const img=(id,alt)=>/^(https:\/\/image\.tmdb\.org|data:image)/.test(id||'')?`<img src="${esc(id)}" alt="${alt}">`:'';
 function cache(list){localStorage.setItem('mp',JSON.stringify(list))}
 async function save(e){
@@ -98,22 +114,39 @@ function form(){
  const e=editing||{date:new Date().toLocaleDateString('en-CA'),language:'English'};
  const venue=e.venue||(e.type==='OTT'?'OTT':'Theatre');
  const names=k=>[...new Set(items.map(x=>x[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
- return `<form>${pic('cover',e.cover,'cover','Add cover')}
- <div>${inp('date','Date',e.date,'type="date"')}${seg('venue',venue,[['Theatre','🎬 Theatre'],['OTT','🖥 OTT']])}${seg('status',e.type==='Watchlist'?'Watchlist':'Watched',[['Watched','👁 Watched'],['Watchlist','Watchlist']])}</div>
- ${inp('title','Movie title',e.title,'required','wide')}
- <button type="button" class="wide" id="find">🔍 Search movie and poster</button><div class="wide" id="hits"></div>
- <div class="wide" data-for="Theatre">${inp('theatre','Theatre name / location',e.theatre,'list="th"')}</div>
- <div class="wide" data-for="OTT">${inp('platform','OTT platform',e.platform,'list="pf"')}</div>
- ${sel('language','Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
- ${sel('format','Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}
- <div class="wide" data-for="Theatre" data-watched>${pic('stub',e.stub,'ticket','Add ticket photo')}</div>
- <details class="wide" data-for="Theatre" data-watched ${e.seat||e.row?'open':''}><summary>Ticket details: seat (optional)</summary><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat number(s)',e.seat)}${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}</div></details>
- <details class="wide" data-for="Theatre" data-watched open><summary>Costs (${esc(cur)})</summary><div class="two">${Object.entries(COSTS).map(([k,l])=>inp(k,l,e[k],'type="number" min="0" step="0.01" inputmode="decimal"')).join('')}<b class="wide" id="tot"></b></div></details>
- <div class="wide" data-watched><label for="rating">Your rating: <b id="rv"></b></label><div class="meter" aria-hidden="true">★★★★★<span id="fill">★★★★★</span></div><input id="rating" type="range" name="rating" min="0" max="5" step="0.25" value="${+e.rating||0}"></div>
- <label class="wide">Notes (optional)<textarea name="notes" rows="3">${esc(e.notes)}</textarea></label>
- <button class="main wide">Save</button></form>
+ const icons={ticket:'🎟️',parking:'🅿️',snacks:'🍿',travel:'🛵',fee:'🧾',other:'✨'};
+ return `<form>
+ <button type="button" class="wide close" data-tab="Passport">✕ Cancel</button>
+ <div class="wide stage">${pic('cover',e.cover,'cover','Add poster')}</div>
+ <div class="wide">${seg('venue',venue,[['Theatre','🎬 Theatre'],['OTT','📺 OTT']])}${seg('status',e.type==='Watchlist'?'Watchlist':'Watched',[['Watched','👁 Watched'],['Watchlist','🔖 Watchlist']])}</div>
+ <div class="wide search"><input name="title" value="${esc(e.title)}" placeholder="Movie title" aria-label="Movie title" required><button type="button" id="find" class="main" aria-label="Search movie and poster">🔍</button></div>
+ <div class="wide" id="hits"></div>
+ <section class="wide two">${inp('date','📅 Date watched',e.date,'type="date"','wide')}
+ <div class="wide" data-for="Theatre">${inp('theatre','📍 Theatre',e.theatre,'list="th"')}</div>
+ <div class="wide" data-for="OTT">${inp('platform','📺 OTT platform',e.platform,'list="pf"')}</div>
+ ${sel('language','🗣 Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
+ ${sel('format','🎞 Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}</section>
+ <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide">${pic('stub',e.stub,'ticket','Add ticket photo')}</div></div></section>
+ <section class="wide" data-for="Theatre" data-watched><h2>What it cost</h2>${Object.entries(COSTS).map(([k,n])=>`<label class="cost"><span>${icons[k]} ${n}</span><input name="${k}" value="${esc(e[k])}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="₹0"></label>`).join('')}<div class="total" id="tot"></div></section>
+ <section class="wide verdict" data-watched><h2>Your rating</h2><div id="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5">${'<span>★</span>'.repeat(5)}</div><b id="rv"></b><input type="hidden" name="rating" value="${+e.rating||0}"></section>
+ <textarea class="wide" name="notes" rows="3" placeholder="Notes (optional)" aria-label="Notes">${esc(e.notes)}</textarea>
+ <button class="main wide savebar">Save ticket</button></form>
  <datalist id="th">${names('theatre')}</datalist><datalist id="pf">${names('platform')}<option value="Netflix"><option value="Prime Video"><option value="JioHotstar"><option value="SonyLIV"><option value="ZEE5"></datalist>`;
 }
+function paint(){
+ const f=$('form'),v=+f.elements.rating.value,el=$('#stars');
+ [...el.children].forEach((c,i)=>c.style.setProperty('--f',Math.max(0,Math.min(1,v-i))*100+'%'));
+ el.setAttribute('aria-valuenow',v);$('#rv').textContent=v?v+' / 5':'Tap a star';
+}
+function rate(v){$('form').elements.rating.value=Math.max(0,Math.min(5,v));paint()}
+function fromTouch(ev){
+ const c=[...$('#stars').children];let v=0;
+ c.forEach((x,i)=>{const r=x.getBoundingClientRect();if(ev.clientX>r.left)v=i+Math.min(1,Math.ceil((ev.clientX-r.left)/r.width*4)/4)});
+ rate(v);
+}
+document.addEventListener('pointerup',ev=>{if(ev.target.closest('#stars'))fromTouch(ev)});
+document.addEventListener('pointermove',ev=>{if(ev.buttons&&ev.target.closest('#stars'))fromTouch(ev)});
+document.addEventListener('keydown',ev=>{if(ev.target.id!=='stars')return;const d={ArrowRight:.25,ArrowUp:.25,ArrowLeft:-.25,ArrowDown:-.25}[ev.key];if(d){ev.preventDefault();rate(+$('form').elements.rating.value+d)}});
 let openId=null,period=null;
 const sum=(l,k)=>l.reduce((a,e)=>a+(k?+e[k]||0:total(e)),0);
 const keyOf=e=>String(e.date||'').slice(0,span==='Monthly'?7:4)||'No date';
@@ -137,12 +170,13 @@ function summaries(){
   return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${hero(l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}<h2>Movies watched</h2>${grid(l)}`;
  }
  return `<div class="row">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`
- +(Object.entries(g).map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent<span class="thumbs">${l.map(e=>img(e.cover,'')).join('')}</span></button>`}).join('')||'<p>Log a movie to see your summary.</p>');
+ +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent<span class="thumbs">${l.map(e=>img(e.cover,'')).join('')}</span></button>`}).join('')||'<p>Log a movie to see your summary.</p>');
 }
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
  const b=(t,n)=>`<button data-tab="${t}" class="${t===tab?'cur':''}">${n}</button>`;
  $('nav').innerHTML=b('Passport','Home')+b('Watchlist','Watchlist')+'<button class="add" data-tab="Add" aria-label="Add movie">+</button>'+b('Summary','Summary');
+ if(tab==='Add')$('nav').innerHTML='';
  const e=items.find(x=>x.id===openId),month=new Date().toLocaleDateString('en-CA').slice(0,7);
  const wish=items.filter(x=>x.type==='Watchlist');
  $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?summaries():tab==='Watchlist'?(wish.length?grid(wish):'<p>Nothing saved to watch yet.</p>')
@@ -153,9 +187,9 @@ function sync(){
  const f=$('form');if(!f)return;
  const v=f.elements.venue.value,w=f.elements.status.value==='Watchlist';
  f.querySelectorAll('[data-for],[data-watched]').forEach(d=>d.hidden=(d.dataset.for&&d.dataset.for!==v)||('watched' in d.dataset&&w));
- const rv=+f.elements.rating.value;
- $('#rv').textContent=rv?rv+' / 5':'Not rated';
- $('#fill').style.width=rv*20+'%';
+ paint();
+ const art=f.elements.cover.value;
+ f.querySelector('.stage').style.setProperty('--art',art?`url("${art.startsWith('data:')||art.startsWith('https://image.tmdb.org')?art:''}")`:'none');
  $('#tot').textContent='Total: '+money(total(Object.fromEntries(new FormData(f))));
 }
 document.addEventListener('input',sync);
@@ -179,7 +213,7 @@ function pick(m){
  const f=$('form');f.elements.title.value=m.title;
  if(LANG[m.original_language])f.elements.language.value=LANG[m.original_language];
  if(m.poster_path){const u='https://image.tmdb.org/t/p/w342'+m.poster_path,c=f.elements.cover;c.value=u;c.parentNode.querySelector('div').innerHTML=img(u,'Poster')}
- $('#hits').textContent='';
+ $('#hits').textContent='';sync();
 }
 document.addEventListener('change',async ev=>{
  const t=ev.target;
@@ -190,7 +224,7 @@ document.addEventListener('change',async ev=>{
   const bmp=await createImageBitmap(t.files[0]),k=Math.min(1,500/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
   c.width=bmp.width*k;c.height=bmp.height*k;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   const url=c.toDataURL('image/jpeg',.7);
-  box.querySelector('[type=hidden]').value=url;box.querySelector('div').innerHTML=img(url,'Photo');
+  box.querySelector('[type=hidden]').value=url;box.querySelector('div').innerHTML=img(url,'Photo');sync();
  }catch(x){$('#msg').textContent='Could not add that photo. Try a JPG or PNG.'}
 });
 document.addEventListener('submit',async ev=>{
