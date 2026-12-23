@@ -72,6 +72,12 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 #stars{display:flex;justify-content:center;touch-action:pan-y;cursor:pointer;user-select:none}
 #stars span{font-size:3.6rem;line-height:1.1;width:1.15em;background:linear-gradient(90deg,var(--sun) var(--f,0%),#4b4488 var(--f,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:16px;box-shadow:0 8px 24px #000a}
+.cal{display:grid;gap:14px 12px;margin:12px 0;max-width:230px;color:var(--mute);font-size:13px}
+.cal.year{grid-template-columns:repeat(3,1fr);max-width:none}
+.mon{display:block}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.days i{aspect-ratio:1;border-radius:3px;background:#342f66}
+.days i.l1{background:#3ee6c4}.days i.l2{background:#ffb547}.days i.l3{background:#ff5c7a}
 </style>
 </head>
 <body>
@@ -163,14 +169,20 @@ function detail(e){
  ${t&&e.stub?`<details><summary>Ticket photo</summary>${img(e.stub,'Ticket').replace('<img','<img class="big"')}</details>`:''}
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
 }
+function cal(key,l){
+ if(!/^\d{4}(-\d{2})?$/.test(key))return '';
+ const year=+key.slice(0,4),months=key.length===4?[...Array(12).keys()]:[+key.slice(5)-1];
+ const count={};l.forEach(e=>count[e.date]=(count[e.date]||0)+1);
+ return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" title="${d}: ${count[d]||0} watched"></i>`}).join('')}</span></span>`).join('')+'</span>';
+}
 function summaries(){
  const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));
  if(period&&g[period]){
   const l=g[period],th=l.filter(e=>e.type==='Theatre'),all=sum(th)||1;
-  return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${hero(l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}<h2>Movies watched</h2>${grid(l)}`;
+  return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${hero(l)}${cal(period,l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}<h2>Movies watched</h2>${grid(l)}`;
  }
  return `<div class="row">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`
- +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent<span class="thumbs">${l.map(e=>img(e.cover,'')).join('')}</span></button>`}).join('')||'<p>Log a movie to see your summary.</p>');
+ +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent${cal(k,l)}<span class="thumbs">${l.map(e=>img(e.cover,'')).join('')}</span></button>`}).join('')||'<p>Log a movie to see your summary.</p>');
 }
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
