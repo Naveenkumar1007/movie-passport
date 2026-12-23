@@ -81,6 +81,19 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 #tip{position:fixed;z-index:20;max-width:240px;background:#fff;color:#120f2b;font-weight:600;font-size:14px;padding:8px 12px;border-radius:12px;box-shadow:0 6px 20px #0009;pointer-events:none}
 .days i{-webkit-touch-callout:none;user-select:none}
 .spent{display:block;color:var(--sun);font-size:12px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);padding:4px;border-radius:30px}
+.switch button{border:0;border-radius:30px;width:100%}
+.stepper{display:flex;align-items:center;justify-content:space-between;margin:14px 0}.stepper h2{margin:0;font-size:1.8rem}
+.stepper button,.stepper>span{width:46px;height:46px;border-radius:50%;padding:0;font-size:1.6rem}
+.spend{background:var(--grad);color:#1a0b1e;border-radius:28px;padding:20px;text-align:center}.spend b{display:block;font-size:3rem;font-weight:800}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.duo>div:not(.pick){background:var(--card);border-radius:22px;padding:16px}.duo>div>b{display:block;font-size:2.4rem;color:var(--mint)}.duo small{display:block;color:var(--mute)}
+.panel{background:var(--card);border-radius:22px;padding:16px;margin-top:12px}.panel h2{margin:0 0 8px}
+.rank{position:relative;display:flex;justify-content:space-between;gap:8px;padding:8px 12px;margin-top:6px}
+.rank span{position:absolute;left:0;top:0;bottom:0;background:#3a3470;border-radius:12px}.rank em,.rank b{position:relative;font-style:normal}
+.pick{background:var(--card);border-radius:22px;padding:12px;width:100%;text-align:center}
+.pick small{margin-bottom:8px;font-size:1rem}.pick img,.pick .blank{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;margin-bottom:6px}
+.wideBtn{width:100%;margin-top:18px;padding:16px}
 </style>
 </head>
 <body>
@@ -133,6 +146,7 @@ function form(){
  <section class="wide two">${inp('date','📅 Date watched',e.date,'type="date"','wide')}
  <div class="wide" data-for="Theatre">${inp('theatre','📍 Theatre',e.theatre,'list="th"')}</div>
  <div class="wide" data-for="OTT">${inp('platform','📺 OTT platform',e.platform,'list="pf"')}</div>
+ <div class="wide" data-for="OTT"><label>🍿 What did you watch?</label>${seg('kind',e.kind||'Movie',[['Movie','Movie'],['Anime','Anime'],['Series','Series']])}</div>
  ${sel('language','🗣 Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
  ${sel('format','🎞 Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}</section>
  <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide">${pic('stub',e.stub,'ticket','Add ticket photo')}</div></div></section>
@@ -167,38 +181,62 @@ function hero(l){
 }
 function detail(e){
  const t=e.type==='Theatre';
- const rows=[['Watched on',e.date],['Language',e.language],['Format',e.format],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
+ const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
  return `<button data-back>← Back</button><h2>${esc(e.title)}</h2>${e.cover?img(e.cover,'Poster').replace('<img','<img class="big"'):''}${rows.filter(r=>r[1]).map(([k,v])=>`<p>${k}: <b>${esc(v)}</b></p>`).join('')}
  ${t&&e.stub?`<details><summary>Ticket photo</summary>${img(e.stub,'Ticket').replace('<img','<img class="big"')}</details>`:''}
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
 }
-function cal(key,l){
- if(!/^\d{4}$/.test(key))return '';
- const year=+key.slice(0,4),months=key.length===4?[...Array(12).keys()]:[+key.slice(5)-1];
- const count={},names={};l.forEach(e=>{count[e.date]=(count[e.date]||0)+1;(names[e.date]=names[e.date]||[]).push(e.title)});
- return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><b class="spent">${money(sum(l.filter(e=>e.type==='Theatre'&&+String(e.date).slice(5,7)===m+1)))}</b><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" ${names[d]?`data-day="${d}" data-names="${esc(names[d].join(', '))}"`:''}></i>`}).join('')}</span></span>`).join('')+'</span>';
+function stats(l){
+ const th=l.filter(e=>e.type==='Theatre'),ott=l.filter(e=>e.type==='OTT');
+ const count=(list,f)=>{const m={};list.forEach(e=>{const n=String(f(e)||'').trim()||'Not noted',k=n.toLowerCase();(m[k]=m[k]||[n,0])[1]++});return Object.values(m).sort((a,b)=>b[1]-a[1])};
+ const r=l.filter(e=>+e.rating).sort((a,b)=>b.rating-a.rating);
+ return {th,ott,spent:sum(th),theatres:count(th,e=>e.theatre),langs:count(l,e=>e.language),kinds:count(ott,e=>e.kind||'Movie'),best:r[0],worst:r.length>1&&+r[r.length-1].rating<+r[0].rating?r[r.length-1]:null};
 }
-const hideTip=()=>$('#tip')?.remove();
-function showTip(el){
- hideTip();
- const {day,names}=el.dataset;if(!day)return;
- const t=document.createElement('div'),r=el.getBoundingClientRect();
- t.id='tip';t.textContent=names+' ('+day.split('-').reverse().join('/')+')';
- document.body.appendChild(t);
- t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px';
- t.style.top=Math.max(8,r.top-t.offsetHeight-8)+'px';
-}
-document.addEventListener('pointerdown',ev=>showTip(ev.target));
-document.addEventListener('pointerover',ev=>{if(ev.pointerType==='mouse')showTip(ev.target)});
-addEventListener('scroll',hideTip,{passive:true});
+function periods(){const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));return Object.entries(g).sort((a,b)=>b[0].localeCompare(a[0]))}
+const current=g=>Math.max(0,g.findIndex(x=>x[0]===period));
+const bars=(title,rows)=>rows.length?`<section class="panel"><h2>${title}</h2>${rows.map(([n,c])=>`<div class="rank"><span style="width:${c/rows[0][1]*100}%"></span><em>${esc(n)}</em><b>${c}</b></div>`).join('')}</section>`:'';
+const pickCard=(tag,e)=>e?`<button class="pick" data-open="${esc(e.id)}"><small>${tag}</small>${img(e.cover,'')||'<span class="blank">🎬</span>'}<b>${esc(e.title)}</b><br>★ ${esc(e.rating)}</button>`:`<div class="pick"><small>${tag}</small><p>Rate more movies to see this.</p></div>`;
 function summaries(){
- const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));
- if(period&&g[period]){
-  const l=g[period],th=l.filter(e=>e.type==='Theatre'),all=sum(th)||1;
-  return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${period.length===4?'':grid(l)+'<br>'}${hero(l)}${cal(period,l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}`;
+ const g=periods(),tabs=`<div class="switch">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`;
+ if(!g.length)return tabs+'<p>Log a movie to see your summary.</p>';
+ const i=current(g),[k,l]=g[i],x=stats(l),step=(n,t,a)=>g[n]?`<button data-period="${esc(g[n][0])}" aria-label="${a}">${t}</button>`:'<span></span>';
+ return `${tabs}<div class="stepper">${step(i+1,'‹','Earlier')}<h2>${esc(label(k))}</h2>${step(i-1,'›','Later')}</div>
+ <div class="spend"><small>Total spent</small><b>${money(x.spent)}</b></div>
+ <div class="duo"><div><b>${x.th.length}</b>🎬 Theatre</div><div><b>${x.ott.length}</b>📺 OTT<small>${x.kinds.map(([n,c])=>c+' '+esc(n)).join(' · ')}</small></div></div>
+ ${bars('📍 Theatre visits',x.theatres)}${bars('🗣 Languages',x.langs)}
+ <div class="duo picks">${pickCard('🏆 Best',x.best)}${pickCard('👎 Worst',x.worst)}</div>
+ ${span==='Monthly'?'<h2>Watched this month</h2>'+grid(l):''}
+ <button id="share" class="main wideBtn">📤 Share my summary</button>`;
+}
+function share(){
+ const g=periods(),[k,l]=g[current(g)],x=stats(l),year=span==='Yearly'&&/^\d{4}$/.test(k);
+ const c=document.createElement('canvas');c.width=1080;c.height=year?1920:1350;
+ const d=c.getContext('2d'),text=(t,px,y,size,color='#f6f4ff')=>{d.fillStyle=color;d.font=`800 ${size}px Outfit,sans-serif`;d.fillText(t,px,y,1080-px-60)};
+ d.fillStyle='#120f2b';d.fillRect(0,0,c.width,c.height);
+ text('MY MOVIE PASSPORT',70,100,36,'#3ee6c4');text(label(k),70,200,88);
+ text(cur+x.spent.toLocaleString()+' spent',70,290,60,'#ffb547');
+ text(`${x.th.length} in theatres   ${x.ott.length} on OTT`,70,370,48);
+ let y=460;
+ const list=(title,rows)=>{if(!rows.length)return;text(title,70,y,34,'#ff5c7a');y+=50;rows.slice(0,4).forEach(([n,v])=>{text(`${n}  ×${v}`,70,y,36);y+=46});y+=30};
+ list('THEATRES',x.theatres);list('LANGUAGES',x.langs);
+ if(x.best){text(`Best: ${x.best.title} ★ ${x.best.rating}`,70,y,36);y+=50}
+ if(x.worst){text(`Worst: ${x.worst.title} ★ ${x.worst.rating}`,70,y,36)}
+ if(year){
+  const days=new Set(l.map(e=>e.date));
+  for(let m=0;m<12;m++){
+   const ox=70+(m%3)*330,oy=1140+Math.floor(m/3)*185;
+   text(new Date(+k,m).toLocaleDateString('en-GB',{month:'short'}),ox,oy,28,'#aaa5d0');
+   for(let n=0;n<new Date(+k,m+1,0).getDate();n++){
+    d.fillStyle=days.has(`${k}-${String(m+1).padStart(2,'0')}-${String(n+1).padStart(2,'0')}`)?'#3ee6c4':'#342f66';
+    d.fillRect(ox+(n%7)*34,oy+14+Math.floor(n/7)*28,26,22);
+   }
+  }
  }
- return `<div class="row">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`
- +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent${cal(k,l)}</button>`}).join('')||'<p>Log a movie to see your summary.</p>');
+ c.toBlob(async blob=>{
+  const file=new File([blob],'movie-summary-'+k+'.png',{type:'image/png'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Could not share. Please try again.'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click()}
+ });
 }
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
@@ -265,10 +303,10 @@ document.addEventListener('submit',async ev=>{
  if(await save(d)){editing=null;openId=period=null;tab=d.type==='Watchlist'?'Watchlist':'Passport';$('#msg').textContent='Saved.';draw()}else b.disabled=false;
 });
 document.addEventListener('click',async ev=>{
- if(ev.target.dataset.day)return;
  const b=ev.target.closest('button');if(!b)return;
  const {tab:t,edit,del,span:s}=b.dataset;
  if(b.id==='find')search();
+ if(b.id==='share')share();
  if(b.id==='savekey'){localStorage.setItem('tmdb',$('#key').value.trim());search()}
  if(b.dataset.hit)pick(found[b.dataset.hit]);
  if(b.dataset.open){openId=b.dataset.open;draw();scrollTo(0,0)}
