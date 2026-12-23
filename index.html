@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Movie Passport</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#120f2b">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="logo-192.png">
 <meta name="claude:search" content="A movie journal for logging theatre visits and OTT watches, with cover and ticket photos, seat details, star ratings and itemised costs. Includes a watchlist and monthly and yearly summaries, in a dark and gold look.">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +78,8 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
 .days i{aspect-ratio:1;border-radius:3px;background:#342f66}
 .days i.l1{background:#3ee6c4}.days i.l2{background:#ffb547}.days i.l3{background:#ff5c7a}
+#tip{position:fixed;z-index:20;max-width:240px;background:#fff;color:#120f2b;font-weight:600;font-size:14px;padding:8px 12px;border-radius:12px;box-shadow:0 6px 20px #0009;pointer-events:none}
+.days i{-webkit-touch-callout:none;user-select:none}
 </style>
 </head>
 <body>
@@ -172,9 +174,20 @@ function detail(e){
 function cal(key,l){
  if(!/^\d{4}(-\d{2})?$/.test(key))return '';
  const year=+key.slice(0,4),months=key.length===4?[...Array(12).keys()]:[+key.slice(5)-1];
- const count={};l.forEach(e=>count[e.date]=(count[e.date]||0)+1);
- return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" title="${d}: ${count[d]||0} watched"></i>`}).join('')}</span></span>`).join('')+'</span>';
+ const count={},names={};l.forEach(e=>{count[e.date]=(count[e.date]||0)+1;(names[e.date]=names[e.date]||[]).push(e.title)});
+ return `<span class="cal ${key.length===4?'year':''}">`+months.map(m=>`<span class="mon"><span>${new Date(year,m).toLocaleDateString('en-GB',{month:'short'})}</span><span class="days">${[...Array(new Date(year,m+1,0).getDate()).keys()].map(i=>{const d=`${year}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;return `<i class="l${Math.min(3,count[d]||0)}" ${names[d]?`data-day="${d}" data-names="${esc(names[d].join(', '))}"`:''}></i>`}).join('')}</span></span>`).join('')+'</span>';
 }
+const hideTip=()=>$('#tip')?.remove();
+document.addEventListener('pointerdown',ev=>{
+ hideTip();
+ const {day,names}=ev.target.dataset;if(!day)return;
+ const t=document.createElement('div'),r=ev.target.getBoundingClientRect();
+ t.id='tip';t.textContent=names+' ('+day.split('-').reverse().join('/')+')';
+ document.body.appendChild(t);
+ t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px';
+ t.style.top=Math.max(8,r.top-t.offsetHeight-8)+'px';
+});
+addEventListener('scroll',hideTip,{passive:true});
 function summaries(){
  const g={};seen().forEach(e=>(g[keyOf(e)]=g[keyOf(e)]||[]).push(e));
  if(period&&g[period]){
@@ -182,7 +195,7 @@ function summaries(){
   return `<button data-back>← Back</button><h2>${esc(label(period))}</h2>${hero(l)}${cal(period,l)}${Object.entries(COSTS).map(([k,n])=>{const v=sum(th,k);return v?`<p>${n}: ${money(v)}</p><div class="bar" style="width:${v/all*100}%"></div>`:''}).join('')}<h2>Movies watched</h2>${grid(l)}`;
  }
  return `<div class="row">${['Monthly','Yearly'].map(x=>`<button data-span="${x}" class="${x===span?'on':''}">${x}</button>`).join('')}</div>`
- +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent${cal(k,l)}<span class="thumbs">${l.map(e=>img(e.cover,'')).join('')}</span></button>`}).join('')||'<p>Log a movie to see your summary.</p>');
+ +(Object.entries(g).reverse().map(([k,l])=>{const th=l.filter(e=>e.type==='Theatre');return `<button class="period" data-period="${esc(k)}"><h3>${esc(label(k))} ›</h3>${th.length} theatre, ${l.length-th.length} OTT, ${money(sum(th))} spent${cal(k,l)}</button>`}).join('')||'<p>Log a movie to see your summary.</p>');
 }
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
@@ -249,6 +262,7 @@ document.addEventListener('submit',async ev=>{
  if(await save(d)){editing=null;openId=period=null;tab=d.type==='Watchlist'?'Watchlist':'Passport';$('#msg').textContent='Saved.';draw()}else b.disabled=false;
 });
 document.addEventListener('click',async ev=>{
+ if(ev.target.dataset.day)return;
  const b=ev.target.closest('button');if(!b)return;
  const {tab:t,edit,del,span:s}=b.dataset;
  if(b.id==='find')search();
