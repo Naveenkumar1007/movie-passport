@@ -317,8 +317,8 @@ function front(){
  return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2>
  <div class="who"><div class="face">${esc((name||'?')[0].toUpperCase())}</div><div>
  ${ask?`<label>Name<input id="pname" value="${esc(name)}" maxlength="30"></label><label>Passport no.<input id="pno" value="${esc(no)}" maxlength="16"></label><button id="savepass" class="main">Save</button>`
- :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b>`}
- </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().split(/\s+/).join('<'))}${'&lt;'.repeat(20)}</div></div></div>
+ :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b><small>SHOWING MOVIES FROM</small><b>${[fm?new Date(2000,fm-1).toLocaleDateString('en-GB',{month:'long'}):'All months',fy||'All years'].join(', ').toUpperCase()}</b>`}
+ </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().split(/\s+/).join('<'))}${'&lt;'.repeat(20)}<br>${esc(no.toUpperCase().replace(/[^A-Z0-9]/g,''))}${'&lt;'.repeat(4)}CINEPHILE${'&lt;'.repeat(20)}</div></div></div>
  <div class="turn"><button data-turn="-1">Cover</button><button data-turn="1" class="main">My movies</button></div>`;
 }
 document.addEventListener('click',ev=>{
@@ -336,8 +336,7 @@ function home(){
  const all=seen();
  list=all.filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
  const pages=Math.max(1,Math.ceil(list.length/2));pg=Math.min(pg,pages-1);
- return `${picker()}
- <div class="book"><div class="half">${leafPage(pg*2)}</div><div class="half">${leafPage(pg*2+1)}</div></div>
+ return `<div class="book"><div class="half">${leafPage(pg*2)}</div><div class="half">${leafPage(pg*2+1)}</div></div>
  <div class="turn"><button data-turn="-1">${wideQ.matches?'◀':'▼'} Back</button><span>${pg+1} / ${pages}</span><button data-turn="1" ${pg<pages-1?'':'disabled'}>Next ${wideQ.matches?'▶':'▲'}</button></div>`;
 }
 const wideQ=matchMedia('(min-width:900px)');
@@ -450,6 +449,7 @@ document.addEventListener('click',async ev=>{
  if(b.dataset.open){openId=b.dataset.open;draw();scrollTo(0,0)}
  if(b.dataset.period){period=b.dataset.period;draw();scrollTo(0,0)}
  if('back' in b.dataset){if(openId)openId=null;else period=null;draw()}
+ if(t==='Passport'){stage=0;pg=0}
  if(t){openId=period=null;tab=t;editing=null;$('#msg').textContent='';draw()}
  if(s){period=null;span=s;draw()}
  if(edit){editing=items.find(x=>x.id===edit);tab='Add';draw();scrollTo(0,0)}
