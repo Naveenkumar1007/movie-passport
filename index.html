@@ -304,7 +304,7 @@ function leafPage(n){
  <span class="rate">${+e.rating?'★ '+esc(e.rating)+' / 5':'Not rated'}</span></span>
  <span class="ink ${t?'':'ott'} ${t&&e.stub?'side':''}">${t?'THEATRE':esc(e.kind||'OTT')}<br>${dmy(e.date)}<br>★ SEEN ★</span><small>${n+1}</small></button>`;
 }
-let stage=0,profile=null,userDoc=null,editName=false;
+let stage=0,profile=null,profileReady=false,stopProfile=null,userDoc=null,editName=false;
 function picker(){
  const years=[...new Set(seen().map(e=>String(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
  const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
@@ -312,6 +312,7 @@ function picker(){
 }
 function front(){
  if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
+ if(!profileReady&&!editName)return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2><p>Loading your details…</p></div></div><div class="turn"><button data-turn="-1">Cover</button></div>`;
  const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
  const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
  return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2>
@@ -465,6 +466,11 @@ function loginScreen(){
  $('nav').innerHTML='';$('#who').innerHTML='';$('#head').textContent='My Movie Passport';
  $('#view').innerHTML=`<p><label>Email<input id="email" type="email" autocomplete="email"></label></p><p><label>Password (6+ characters)<input id="pass" type="password" autocomplete="current-password"></label></p><div class="row"><button class="main" data-auth="in">Log in</button><button data-auth="up">Create account</button></div><button data-auth="reset">Forgot password</button>`;
 }
+document.addEventListener('pointerdown',ev=>{
+ const m=$('#who details[open]');
+ if(m&&!m.contains(ev.target))m.open=false;
+},true);
+document.addEventListener('keydown',ev=>{const m=$('#who details[open]');if(m&&ev.key==='Escape')m.open=false});
 function start(){
  if(!window.firebase)return say('Could not load the login service. Check your internet and reopen.');
  if(firebaseConfig.apiKey==='PASTE_HERE')return say('Setup needed: add your Firebase values to config.js.');
@@ -474,13 +480,24 @@ function start(){
  fs.enablePersistence().catch(()=>{});
  auth.onAuthStateChanged(user=>{
   if(stop)stop();
+  if(stopProfile){stopProfile();stopProfile=null}
   stop=null;col=null;items=[];editing=null;ready=false;tab='Passport';
   if(!user){say('');return loginScreen()}
   say('Loading your passport…');
   openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
   col=fs.collection('users').doc(user.uid).collection('visits');
   stage=0;profile=null;editName=false;userDoc=fs.collection('users').doc(user.uid);
-  userDoc.get().then(d=>{profile=d.data()?.passport||null;if(ready&&!$('form'))draw()}).catch(cloudError);
+  const pkey='pass-'+user.uid;
+  try{profile=JSON.parse(localStorage.getItem(pkey))}catch(e){}
+  profileReady=!!profile;
+  if(stopProfile)stopProfile();
+  stopProfile=userDoc.onSnapshot(d=>{
+   const p=d.data()?.passport;
+   if(p){profile=p;try{localStorage.setItem(pkey,JSON.stringify(p))}catch(e){}}
+   else if(d.metadata.fromCache)return;
+   profileReady=true;
+   if(ready&&!$('form')&&!$('#pname'))draw();
+  },cloudError);
   let old=[];try{old=JSON.parse(localStorage.getItem('mp'))||[]}catch(e){}
   if(old.length)Promise.all(old.map(e=>col.doc(e.id).set(e))).then(()=>localStorage.removeItem('mp')).catch(cloudError);
   stop=col.onSnapshot(s=>{items=s.docs.map(d=>d.data());ready=true;if($('#msg').textContent.startsWith('Loading'))say('');if(!$('form')&&!$('#pname'))draw()},cloudError);
