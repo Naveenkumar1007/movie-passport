@@ -95,6 +95,54 @@ form section h2{margin:0 0 10px;color:var(--sun)}
 .pick small{margin-bottom:8px;font-size:1rem}.pick img,.pick .blank{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;margin-bottom:6px}
 .wideBtn{width:100%;margin-top:18px;padding:16px}
 .filter{margin-bottom:12px}
+.filter{margin-bottom:10px}
+.book{position:relative;height:clamp(440px,calc(100dvh - 290px),640px);display:grid;grid-template-rows:1fr 1fr;perspective:1400px;touch-action:none;user-select:none;border:6px solid #6d1f35;border-radius:18px;background:#6d1f35;box-shadow:0 18px 40px #0008}
+.half{min-height:0}.half:first-child{border-bottom:3px solid #8b7658}
+.page{position:relative;display:grid;grid-template-columns:44% 1fr;gap:10px;width:100%;height:100%;padding:10px 10px 18px;overflow:hidden;text-align:left;border:0;border-radius:10px;color:#2b2140;background:repeating-radial-gradient(circle at 100% 0,#0000 0 9px,#8b76581f 10px 11px) #f4ecd8}
+.page span,.page strong,.page em,.page b{display:block;min-width:0}
+.photo{height:100%;min-height:0;border:3px solid #fff;box-shadow:0 2px 8px #0005;background:#ddd2b8}.photo img{width:100%;height:100%;object-fit:cover}
+.info{overflow:hidden;font-size:13px}.info strong{font-size:16px;line-height:1.15;text-transform:uppercase}
+.tkt{margin:6px 0;padding:6px 8px;border:2px dashed #8b7658;border-radius:8px;background:#fffaf0}.tkt em{font-style:normal;font-weight:800}
+.rate{font-weight:800;color:#a3480f}
+.page .ink{position:absolute;left:44%;top:52%;width:92px;height:92px;display:grid;place-content:center;text-align:center;border:4px double;border-radius:50%;color:#b0203f;font-size:11px;font-weight:800;text-transform:uppercase;transform:translate(-50%,-50%) rotate(-16deg);opacity:.8;mix-blend-mode:multiply;pointer-events:none}
+.page .ink.ott{color:#14657a}
+.page small{position:absolute;bottom:3px;right:10px;font-size:11px}
+.page.empty{display:grid;grid-template-columns:1fr;place-content:center;text-align:center}
+.leaf{position:absolute;left:0;width:100%;height:50%;transform-style:preserve-3d;z-index:3}
+.leaf.up{top:50%;transform-origin:top}.leaf.down{top:0;transform-origin:bottom}
+.leaf>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.leaf .rear{transform:rotateX(180deg)}
+.turn{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.turn button:disabled{opacity:.35}
+@media(min-width:900px){
+main:has(.book){max-width:1040px}
+.book{grid-template-rows:100%;grid-template-columns:1fr 1fr;height:clamp(360px,calc(100dvh - 290px),520px)}
+.half:first-child{border-bottom:0;border-right:3px solid #8b7658}
+.leaf{width:50%;height:100%;top:0}
+.photo{aspect-ratio:2/3;height:auto;align-self:center}
+.leaf.right{left:50%;transform-origin:left}.leaf.left{left:0;transform-origin:right}
+.leaf.right .rear,.leaf.left .rear{transform:rotateY(180deg)}
+}
+@media(min-width:900px){.page .ink{top:auto;bottom:34px;left:calc(44% + 24px);width:132px;height:132px;font-size:15px;transform:rotate(-16deg)}}
+.snap{text-align:center}.snap img{max-width:100%;max-height:260px;border-radius:12px}
+.snap input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.snap label{display:inline-block;margin:4px;padding:12px 18px;border:1px solid var(--line);border-radius:16px;font-size:1rem;color:var(--ink);cursor:pointer}
+.stubpic{margin:8px 0;height:56%;min-height:0;text-align:center}.stubpic img{max-width:100%;max-height:100%;border:4px solid #fff;box-shadow:0 3px 10px #0005;transform:rotate(-3deg)}
+.book.solo{display:block;border:0;background:none;box-shadow:none;max-width:420px;margin:auto}
+.cover-page,.id-page{width:100%;height:100%;border-radius:12px 24px 24px 12px;box-shadow:0 20px 45px #000a}
+.cover-page{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#14233b;border:0;border-left:12px solid #0c172a;color:#dfc27d;letter-spacing:3px}
+.cover-page strong{font:700 30px Georgia,serif}.cover-page img{width:min(60%,220px);border-radius:50%}
+.id-page{padding:20px;overflow:auto;color:#2b2140;background:repeating-radial-gradient(circle at 100% 0,#0000 0 9px,#8b76581f 10px 11px) #f4ecd8}
+.id-page h2{text-align:center;font:700 20px Georgia,serif;letter-spacing:2px}
+.who{display:flex;gap:16px}.who>div:last-child{min-width:0;flex:1;overflow-wrap:anywhere}
+.face{width:100px;height:130px;flex:none;display:grid;place-content:center;background:#ddd2b8;border:3px solid #fff;font-size:48px;font-weight:800}
+.id-page small{display:block;color:#8b7658;margin-top:8px;font-size:11px;letter-spacing:1px}.id-page b{font-size:18px}
+.id-page label{display:block;color:#2b2140}.id-page input{background:#fffaf0;margin-bottom:8px}.id-page button{margin-top:10px}
+.mrz{margin-top:28px;font:14px monospace;white-space:nowrap;overflow:hidden}
+@media(min-width:900px){
+.page .info{padding-top:62px}
+.page .ink{width:160px;height:160px;font-size:18px;bottom:26px}
+.page .ink.side{left:auto;right:10px;bottom:10px}
+.stubpic{height:250px}
+}
 </style>
 </head>
 <body>
@@ -150,7 +198,7 @@ function form(){
  <div class="wide" data-for="OTT"><label>🍿 What did you watch?</label>${seg('kind',e.kind||'Movie',[['Movie','Movie'],['Anime','Anime'],['Series','Series']])}</div>
  ${sel('language','🗣 Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
  ${sel('format','🎞 Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}</section>
- <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide">${pic('stub',e.stub,'ticket','Add ticket photo')}</div></div></section>
+ <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide"><div class="snap"><div>${img(e.stub,'Ticket')}</div><p>Add ticket photo</p><input type="file" accept="image/*" capture="environment" id="cam" data-pic="stub"><label for="cam">📷 Camera</label><input type="file" accept="image/*" id="gal" data-pic="stub"><label for="gal">🖼 Gallery</label><input type="hidden" name="stub" value="${esc(e.stub)}"></div></div></div></section>
  <section class="wide" data-for="Theatre" data-watched><h2>What it cost</h2>${Object.entries(COSTS).map(([k,n])=>`<label class="cost"><span>${icons[k]} ${n}</span><input name="${k}" value="${esc(e[k])}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="₹0"></label>`).join('')}<div class="total" id="tot"></div></section>
  <section class="wide verdict" data-watched><h2>Your rating</h2><div id="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5">${'<span>★</span>'.repeat(5)}</div><b id="rv"></b><input type="hidden" name="rating" value="${+e.rating||0}"></section>
  <textarea class="wide" name="notes" rows="3" placeholder="Notes (optional)" aria-label="Notes">${esc(e.notes)}</textarea>
@@ -239,20 +287,87 @@ function share(){
  });
 }
 let fy='',fm='';
-function home(){
- const all=seen(),now=new Date().toLocaleDateString('en-CA');
- const years=[...new Set([now.slice(0,4),...all.map(e=>String(e.date||'').slice(0,4)).filter(Boolean)])].sort().reverse();
- const names=[...Array(12).keys()].map(m=>[String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'})]);
- const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
- const list=all.filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
- const filtered=fy||fm;
- return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${names.map(([v,n])=>opt(v,n,fm)).join('')}</select></div>
- <p>${filtered?'Selected period':'This month'}</p>${hero(filtered?list:all.filter(e=>String(e.date).startsWith(now.slice(0,7))))}
- ${list.length?grid(list):`<p>${filtered?'No movies logged for this period.':'Tap + to log your first movie.'}</p>`}`;
+let pg=0,flipping=false,startY=null,swiped=false,list=[];
+const dmy=d=>String(d||'').split('-').reverse().join('/');
+function leafPage(n){
+ const e=list[n];
+ if(!e)return `<div class="page empty">${n?'':'No movies here yet. Tap + to add one.'}<small>${n+1}</small></div>`;
+ const t=e.type==='Theatre';
+ return `<button class="page" data-open="${esc(e.id)}">
+ <span class="photo">${img(e.cover,'Poster')||'<span>🎬</span>'}</span>
+ <span class="info"><strong>${esc(e.title)}</strong><span>${esc([e.language,e.format].filter(Boolean).join(' · '))}</span>
+ ${t&&e.stub?`<span class="stubpic">${img(e.stub,'Ticket')}</span>`:`<span class="tkt"><em>${esc(t?e.theatre||'Theatre':e.platform||'OTT')}</em><span>${dmy(e.date)} ${t?esc(e.time):''}</span>
+ ${t?`<span>${e.screen?'Screen '+esc(e.screen):''}</span><b>Row ${esc(e.row||'–')} · Seat ${esc(e.seat||'–')}</b><b>${money(total(e))}</b>`:`<b>${esc(e.kind||'Movie')}</b>`}</span>`}
+ <span class="rate">${+e.rating?'★ '+esc(e.rating)+' / 5':'Not rated'}</span></span>
+ <span class="ink ${t?'':'ott'} ${t&&e.stub?'side':''}">${t?'THEATRE':esc(e.kind||'OTT')}<br>${dmy(e.date)}<br>★ SEEN ★</span><small>${n+1}</small></button>`;
 }
+let stage=0,profile=null,userDoc=null,editName=false;
+function front(){
+ if(!stage)return `<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
+ const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
+ const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
+ return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2>
+ <div class="who"><div class="face">${esc((name||'?')[0].toUpperCase())}</div><div>
+ ${ask?`<label>Name<input id="pname" value="${esc(name)}" maxlength="30"></label><label>Passport no.<input id="pno" value="${esc(no)}" maxlength="16"></label><button id="savepass" class="main">Save</button>`
+ :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b><button id="editpass">Edit</button>`}
+ </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().replace(/\s+/g,'&')).replace(/&amp;/g,'&lt;')}${'&lt;'.repeat(20)}</div></div></div>
+ <div class="turn"><button data-turn="-1">Cover</button><button data-turn="1" class="main">My movies</button></div>`;
+}
+document.addEventListener('click',ev=>{
+ const id=ev.target.id;
+ if(id==='editpass'){editName=true;draw()}
+ if(id!=='savepass')return;
+ const name=$('#pname').value.trim(),no=$('#pno').value.trim();
+ if(!name||!no){$('#msg').textContent='Enter your name and passport number.';return}
+ profile={name,no,issued:profile?.issued||new Date().toLocaleDateString('en-CA')};editName=false;
+ userDoc?.set({passport:profile},{merge:true}).catch(cloudError);
+ $('#msg').textContent='';draw();
+});
+function home(){
+ if(stage<2)return front();
+ const all=seen(),years=[...new Set(all.map(e=>String(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
+ const months=[...Array(12).keys()].map(m=>[String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'})]);
+ const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
+ list=all.filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
+ const pages=Math.max(1,Math.ceil(list.length/2));pg=Math.min(pg,pages-1);
+ return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${months.map(([v,n])=>opt(v,n,fm)).join('')}</select></div>
+ <div class="book"><div class="half">${leafPage(pg*2)}</div><div class="half">${leafPage(pg*2+1)}</div></div>
+ <div class="turn"><button data-turn="-1">${wideQ.matches?'◀':'▼'} Back</button><span>${pg+1} / ${pages}</span><button data-turn="1" ${pg<pages-1?'':'disabled'}>Next ${wideQ.matches?'▶':'▲'}</button></div>`;
+}
+const wideQ=matchMedia('(min-width:900px)');
+wideQ.addEventListener('change',()=>{if(ready&&!$('form'))draw()});
+document.addEventListener('keydown',ev=>{if(ev.target.matches('input,select,textarea,[role=slider]'))return;if(ev.key==='ArrowRight')turn(1);if(ev.key==='ArrowLeft')turn(-1)});
+function turn(d){
+ if(flipping||tab!=='Passport'||openId||!ready)return;
+ if(stage<2){stage=Math.max(0,stage+d);return draw()}
+ if(d<0&&!pg){stage=1;return draw()}
+ const book=$('.book'),next=pg+d;
+ if(!book||flipping||next<0||next>=Math.ceil(list.length/2))return;
+ if(!book.animate||matchMedia('(prefers-reduced-motion:reduce)').matches){pg=next;return draw()}
+ flipping=true;
+ const [top,bottom]=book.children,up=d>0,leaf=document.createElement('div');
+ const side=wideQ.matches;
+ leaf.className='leaf '+(side?(up?'right':'left'):(up?'up':'down'));
+ leaf.innerHTML=`<div>${leafPage(up?pg*2+1:pg*2)}</div><div class="rear">${leafPage(up?next*2:next*2+1)}</div>`;
+ (up?bottom:top).innerHTML=leafPage(up?next*2+1:next*2);
+ book.appendChild(leaf);
+ const done=()=>{flipping=false;pg=next;if(tab==='Passport'&&!openId)draw()};
+ leaf.animate([{transform:'rotate'+(side?'Y':'X')+'(0deg)'},{transform:`rotate${side?'Y':'X'}(${(side?!up:up)?180:-180}deg)`}],{duration:700,easing:'ease-in-out',fill:'forwards'}).finished.then(done,done);
+}
+document.addEventListener('pointerdown',ev=>{swiped=false;startY=ev.target.closest('.book')?(wideQ.matches?ev.clientX:ev.clientY):null});
+document.addEventListener('pointerup',ev=>{
+ if(startY===null)return;
+ const dy=(wideQ.matches?ev.clientX:ev.clientY)-startY;startY=null;
+ if(Math.abs(dy)>40){swiped=true;turn(dy<0?1:-1)}
+});
+document.addEventListener('click',ev=>{
+ if(swiped&&ev.target.closest('.book')){ev.stopImmediatePropagation();swiped=false;return}
+ const b=ev.target.closest('[data-turn]');if(b)turn(+b.dataset.turn);
+},true);
 document.addEventListener('change',ev=>{
  const {id,value}=ev.target;
  if(id==='fy')fy=value;else if(id==='fm')fm=value;else return;
+ pg=0;
  draw();
 });
 function draw(){
@@ -304,7 +419,7 @@ document.addEventListener('change',async ev=>{
  if(!t.dataset.pic||!t.files[0])return sync();
  const box=t.parentNode;
  try{
-  const bmp=await createImageBitmap(t.files[0]),k=Math.min(1,500/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  const bmp=await createImageBitmap(t.files[0]),k=Math.min(1,(t.dataset.pic==='stub'?900:500)/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
   c.width=bmp.width*k;c.height=bmp.height*k;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   const url=c.toDataURL('image/jpeg',.7);
   box.querySelector('[type=hidden]').value=url;box.querySelector('div').innerHTML=img(url,'Photo');sync();
@@ -358,9 +473,11 @@ function start(){
   say('Loading your passport…');
   openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button data-auth="out">Log out</button></div></details>`;
   col=fs.collection('users').doc(user.uid).collection('visits');
+  stage=0;profile=null;editName=false;userDoc=fs.collection('users').doc(user.uid);
+  userDoc.get().then(d=>{profile=d.data()?.passport||null;if(ready&&!$('form'))draw()}).catch(cloudError);
   let old=[];try{old=JSON.parse(localStorage.getItem('mp'))||[]}catch(e){}
   if(old.length)Promise.all(old.map(e=>col.doc(e.id).set(e))).then(()=>localStorage.removeItem('mp')).catch(cloudError);
-  stop=col.onSnapshot(s=>{items=s.docs.map(d=>d.data());ready=true;if($('#msg').textContent.startsWith('Loading'))say('');if(!$('form'))draw()},cloudError);
+  stop=col.onSnapshot(s=>{items=s.docs.map(d=>d.data());ready=true;if($('#msg').textContent.startsWith('Loading'))say('');if(!$('form')&&!$('#pname'))draw()},cloudError);
   draw();
  });
  document.addEventListener('click',async ev=>{
