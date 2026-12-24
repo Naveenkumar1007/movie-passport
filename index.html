@@ -143,6 +143,9 @@ main:has(.book){max-width:1040px}
 .page .ink.side{left:auto;right:10px;bottom:10px}
 .stubpic{height:250px}
 }
+nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
+.book.solo{margin-top:0}
+.filter{max-width:420px;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
@@ -302,20 +305,25 @@ function leafPage(n){
  <span class="ink ${t?'':'ott'} ${t&&e.stub?'side':''}">${t?'THEATRE':esc(e.kind||'OTT')}<br>${dmy(e.date)}<br>★ SEEN ★</span><small>${n+1}</small></button>`;
 }
 let stage=0,profile=null,userDoc=null,editName=false;
+function picker(){
+ const years=[...new Set(seen().map(e=>String(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
+ const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
+ return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${[...Array(12).keys()].map(m=>opt(String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'}),fm)).join('')}</select></div>`;
+}
 function front(){
- if(!stage)return `<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
+ if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
  const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
  const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
  return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2>
  <div class="who"><div class="face">${esc((name||'?')[0].toUpperCase())}</div><div>
  ${ask?`<label>Name<input id="pname" value="${esc(name)}" maxlength="30"></label><label>Passport no.<input id="pno" value="${esc(no)}" maxlength="16"></label><button id="savepass" class="main">Save</button>`
- :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b><button id="editpass">Edit</button>`}
- </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().replace(/\s+/g,'&')).replace(/&amp;/g,'&lt;')}${'&lt;'.repeat(20)}</div></div></div>
+ :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b>`}
+ </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().split(/\s+/).join('<'))}${'&lt;'.repeat(20)}</div></div></div>
  <div class="turn"><button data-turn="-1">Cover</button><button data-turn="1" class="main">My movies</button></div>`;
 }
 document.addEventListener('click',ev=>{
  const id=ev.target.id;
- if(id==='editpass'){editName=true;draw()}
+ if(id==='editpass'){editName=true;stage=1;tab='Passport';openId=period=null;editing=null;$('#who details').open=false;draw()}
  if(id!=='savepass')return;
  const name=$('#pname').value.trim(),no=$('#pno').value.trim();
  if(!name||!no){$('#msg').textContent='Enter your name and passport number.';return}
@@ -325,12 +333,10 @@ document.addEventListener('click',ev=>{
 });
 function home(){
  if(stage<2)return front();
- const all=seen(),years=[...new Set(all.map(e=>String(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
- const months=[...Array(12).keys()].map(m=>[String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'})]);
- const opt=(v,t,c)=>`<option value="${v}" ${v===c?'selected':''}>${t}</option>`;
+ const all=seen();
  list=all.filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
  const pages=Math.max(1,Math.ceil(list.length/2));pg=Math.min(pg,pages-1);
- return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${months.map(([v,n])=>opt(v,n,fm)).join('')}</select></div>
+ return `${picker()}
  <div class="book"><div class="half">${leafPage(pg*2)}</div><div class="half">${leafPage(pg*2+1)}</div></div>
  <div class="turn"><button data-turn="-1">${wideQ.matches?'◀':'▼'} Back</button><span>${pg+1} / ${pages}</span><button data-turn="1" ${pg<pages-1?'':'disabled'}>Next ${wideQ.matches?'▶':'▲'}</button></div>`;
 }
@@ -471,7 +477,7 @@ function start(){
   stop=null;col=null;items=[];editing=null;ready=false;tab='Passport';
   if(!user){say('');return loginScreen()}
   say('Loading your passport…');
-  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button data-auth="out">Log out</button></div></details>`;
+  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
   col=fs.collection('users').doc(user.uid).collection('visits');
   stage=0;profile=null;editName=false;userDoc=fs.collection('users').doc(user.uid);
   userDoc.get().then(d=>{profile=d.data()?.passport||null;if(ready&&!$('form'))draw()}).catch(cloudError);
