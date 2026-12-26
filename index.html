@@ -146,6 +146,7 @@ main:has(.book){max-width:1040px}
 nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
 .book.solo{margin-top:0}
 .filter{max-width:420px;margin-left:auto;margin-right:auto}
+.spent-time{font-size:2.4rem;font-weight:800;color:var(--mint)}
 </style>
 </head>
 <body>
@@ -200,7 +201,8 @@ function form(){
  <div class="wide" data-for="OTT">${inp('platform','📺 OTT platform',e.platform,'list="pf"')}</div>
  <div class="wide" data-for="OTT"><label>🍿 What did you watch?</label>${seg('kind',e.kind||'Movie',[['Movie','Movie'],['Anime','Anime'],['Series','Series']])}</div>
  ${sel('language','🗣 Language',e.language,['English','Hindi','Telugu','Tamil','Kannada','Malayalam','Japanese','Korean','Other'])}
- ${sel('format','🎞 Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}</section>
+ ${sel('format','🎞 Format',e.format||'2D',['2D','3D','IMAX','IMAX 3D','4DX','Dolby','EPIQ','Other'])}
+ <div class="wide">${inp('runtime','⏱ Runtime in minutes (series: total watched)',e.runtime,'type="number" min="0" max="100000" inputmode="numeric"')}</div></section>
  <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide"><div class="snap"><div>${img(e.stub,'Ticket')}</div><p>Add ticket photo</p><input type="file" accept="image/*" capture="environment" id="cam" data-pic="stub"><label for="cam">📷 Camera</label><input type="file" accept="image/*" id="gal" data-pic="stub"><label for="gal">🖼 Gallery</label><input type="hidden" name="stub" value="${esc(e.stub)}"></div></div></div></section>
  <section class="wide" data-for="Theatre" data-watched><h2>What it cost</h2>${Object.entries(COSTS).map(([k,n])=>`<label class="cost"><span>${icons[k]} ${n}</span><input name="${k}" value="${esc(e[k])}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="₹0"></label>`).join('')}<div class="total" id="tot"></div></section>
  <section class="wide verdict" data-watched><h2>Your rating</h2><div id="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5">${'<span>★</span>'.repeat(5)}</div><b id="rv"></b><input type="hidden" name="rating" value="${+e.rating||0}"></section>
@@ -234,7 +236,7 @@ function hero(l){
 }
 function detail(e){
  const t=e.type==='Theatre';
- const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],['Watched with',e.companion],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
+ const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],['Watched with',e.companion],['Runtime',hm(e.runtime)],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
  return `<button data-back>← Back</button><h2>${esc(e.title)}</h2>${e.cover?img(e.cover,'Poster').replace('<img','<img class="big"'):''}${rows.filter(r=>r[1]).map(([k,v])=>`<p>${k}: <b>${esc(v)}</b></p>`).join('')}
  ${t&&e.stub?`<details><summary>Ticket photo</summary>${img(e.stub,'Ticket').replace('<img','<img class="big"')}</details>`:''}
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
@@ -255,6 +257,8 @@ function summaries(){
  const i=current(g),[k,l]=g[i],x=stats(l),step=(n,t,a)=>g[n]?`<button data-period="${esc(g[n][0])}" aria-label="${a}">${t}</button>`:'<span></span>';
  return `${tabs}<div class="stepper">${step(i+1,'‹','Earlier')}<h2>${esc(label(k))}</h2>${step(i-1,'›','Later')}</div>
  <div class="spend"><small>Total spent</small><b>${money(x.spent)}</b></div>
+ <section class="panel"><h2>⏱ ${span==='Yearly'?'Days':'Hours'} spent in theatre</h2>${(()=>{const n=sum(x.th,'runtime'),none=x.th.filter(e=>!+e.runtime).length;return `<div class="spent-time">${span==='Yearly'?(n/1440).toFixed(1)+' days':hm(n)||'0h 0m'}</div>${span==='Yearly'&&n?`<p>${hm(n)} in total</p>`:''}${none?`<p>${none} theatre ${none>1?'visits have':'visit has'} no runtime yet.</p>`:''}`})()}</section>
+ <section class="panel"><h2>📺 Hours spent watching OTT</h2>${(()=>{const none=x.ott.filter(e=>!+e.runtime).length;return `<div class="spent-time">${hm(sum(x.ott,'runtime'))||'0h 0m'}</div>${none?`<p>${none} OTT ${none>1?'watches have':'watch has'} no runtime yet.</p>`:''}`})()}</section>
  <section class="panel"><h2>💸 Where it went</h2>${Object.entries(COSTS).map(([c,n])=>{const v=sum(x.th,c);return `<div class="rank"><span style="width:${x.spent?v/x.spent*100:0}%"></span><em>${n}</em><b>${money(v)}</b></div>`}).join('')}</section>
  <div class="duo"><div><b>${x.th.length}</b>🎬 Theatre</div><div><b>${x.ott.length}</b>📺 OTT<small>${x.kinds.map(([n,c])=>c+' '+esc(n)).join(' · ')}</small></div></div>
  ${bars('📍 Theatre visits',x.theatres)}${bars('🗣 Languages',x.langs)}
@@ -263,28 +267,35 @@ function summaries(){
 }
 function share(){
  const g=periods(),[k,l]=g[current(g)],x=stats(l),year=span==='Yearly'&&/^\d{4}$/.test(k);
- const c=document.createElement('canvas');c.width=1080;c.height=year?1920:1350;
- const d=c.getContext('2d'),text=(t,px,y,size,color='#f6f4ff')=>{d.fillStyle=color;d.font=`800 ${size}px Outfit,sans-serif`;d.fillText(t,px,y,1080-px-60)};
- d.fillStyle='#120f2b';d.fillRect(0,0,c.width,c.height);
- text('MY MOVIE PASSPORT',70,100,36,'#3ee6c4');text(label(k),70,200,88);
- text(cur+x.spent.toLocaleString()+' spent',70,290,60,'#ffb547');
- text(`${x.th.length} in theatres   ${x.ott.length} on OTT`,70,370,48);
- let y=460;
- const list=(title,rows)=>{if(!rows.length)return;text(title,70,y,34,'#ff5c7a');y+=50;rows.slice(0,4).forEach(([n,v])=>{text(`${n}  ×${v}`,70,y,36);y+=46});y+=30};
- list('THEATRES',x.theatres);list('LANGUAGES',x.langs);
- if(x.best){text(`Best: ${x.best.title} ★ ${x.best.rating}`,70,y,36);y+=50}
- if(x.worst){text(`Worst: ${x.worst.title} ★ ${x.worst.rating}`,70,y,36)}
+ const c=document.createElement('canvas');c.width=1080;c.height=year?2100:1360;
+ const d=c.getContext('2d');
+ const text=(t,px,y,size,color='#f6f4ff',max=960,align='left')=>{d.font=`800 ${size}px Outfit,sans-serif`;d.fillStyle=color;d.textAlign=align;t=String(t);if(d.measureText(t).width>max){while(t&&d.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}d.fillText(t,px,y)};
+ const box=(px,y,w,h,fill,r=32)=>{d.fillStyle=fill;d.beginPath();d.moveTo(px+r,y);d.arcTo(px+w,y,px+w,y+h,r);d.arcTo(px+w,y+h,px,y+h,r);d.arcTo(px,y+h,px,y,r);d.arcTo(px,y,px+w,y,r);d.fill()};
+ const grad=(a,b,x0,y0,x1,y1)=>{const q=d.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+ d.fillStyle=grad('#2d1854','#0e0b22',1080,0,0,900);d.fillRect(0,0,c.width,c.height);
+ text('✦ MY MOVIE PASSPORT ✦',540,85,34,'#3ee6c4',960,'center');
+ text(label(k),540,185,92,'#f6f4ff',960,'center');
+ if(profile?.name)text(profile.name.toUpperCase()+'  •  '+profile.no,540,240,30,'#aaa5d0',960,'center');
+ box(60,280,960,270,grad('#ff5c7a','#ffb547',60,280,1020,550),40);
+ d.fillStyle='#1d1239';[60,1020].forEach(px=>{d.beginPath();d.arc(px,415,34,0,7);d.fill()});
+ text('TOTAL SPENT',540,345,32,'#3a1230',860,'center');
+ text(cur+x.spent.toLocaleString(),540,488,140,'#1a0b1e',860,'center');
+ d.strokeStyle='#1a0b1e66';d.lineWidth=4;d.setLineDash([14,14]);d.beginPath();d.moveTo(120,518);d.lineTo(960,518);d.stroke();d.setLineDash([]);
+ [[60,x.th.length,'IN THEATRES','#3ee6c4'],[555,x.ott.length,'ON OTT','#ffb547']].forEach(([px,n,t,col])=>{box(px,580,465,180,'#1e1a43');text(n,px+232,690,100,col,420,'center');text(t,px+232,735,28,'#aaa5d0',420,'center')});
+ [[60,'THEATRES',x.theatres],[555,'LANGUAGES',x.langs]].forEach(([px,title,rows])=>{
+  box(px,790,465,320,'#1e1a43');text(title,px+32,845,30,'#ff5c7a');
+  rows.slice(0,4).forEach(([n,v],i)=>{const y=895+i*55;text(n,px+32,y,32,'#f6f4ff',320);text('×'+v,px+433,y,32,'#3ee6c4',90,'right');box(px+32,y+12,401,8,'#342f66',4);box(px+32,y+12,Math.max(10,401*v/rows[0][1]),8,'#3ee6c4',4)});
+ });
+ [[60,'🏆 BEST',x.best,'#ffb547'],[555,'👎 WORST',x.worst,'#ff5c7a']].forEach(([px,t,e,col])=>{box(px,1140,465,160,'#1e1a43');text(t,px+32,1190,28,col);text(e?e.title:'—',px+32,1238,36,'#f6f4ff',401);if(e)text('★ '+e.rating+' / 5',px+32,1278,28,'#aaa5d0')});
  if(year){
-  const days=new Set(l.map(e=>e.date));
+  const days=new Set(l.map(e=>e.date));box(60,1330,960,730,'#1e1a43');
   for(let m=0;m<12;m++){
-   const ox=70+(m%3)*330,oy=1140+Math.floor(m/3)*185;
+   const ox=105+(m%3)*315,oy=1385+Math.floor(m/3)*170;
    text(new Date(+k,m).toLocaleDateString('en-GB',{month:'short'}),ox,oy,28,'#aaa5d0');
-   for(let n=0;n<new Date(+k,m+1,0).getDate();n++){
-    d.fillStyle=days.has(`${k}-${String(m+1).padStart(2,'0')}-${String(n+1).padStart(2,'0')}`)?'#3ee6c4':'#342f66';
-    d.fillRect(ox+(n%7)*34,oy+14+Math.floor(n/7)*28,26,22);
-   }
+   for(let n=0;n<new Date(+k,m+1,0).getDate();n++)box(ox+(n%7)*36,oy+14+Math.floor(n/7)*27,28,21,days.has(`${k}-${String(m+1).padStart(2,'0')}-${String(n+1).padStart(2,'0')}`)?'#3ee6c4':'#342f66',5);
   }
  }
+ text('THE CINEPHILE’S JOURNAL',540,c.height-20,24,'#6f68a8',960,'center');
  c.toBlob(async blob=>{
   const file=new File([blob],'movie-summary-'+k+'.png',{type:'image/png'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Could not share. Please try again.'}}
@@ -301,8 +312,8 @@ function leafPage(n){
  return `<button class="page" data-open="${esc(e.id)}">
  <span class="photo">${img(e.cover,'Poster')||'<span>🎬</span>'}</span>
  <span class="info"><strong>${esc(e.title)}</strong><span>${esc([e.language,e.format].filter(Boolean).join(' · '))}</span>${e.companion?`<span>👥 ${esc(e.companion)}</span>`:''}
- ${t&&e.stub?`<span class="stubpic">${img(e.stub,'Ticket')}</span>`:`<span class="tkt"><em>${esc(t?e.theatre||'Theatre':e.platform||'OTT')}</em><span>${dmy(e.date)} ${t?esc(e.time):''}</span>
- ${t?`<span>${e.screen?'Screen '+esc(e.screen):''}</span><b>Row ${esc(e.row||'–')} · Seat ${esc(e.seat||'–')}</b><b>${money(total(e))}</b>`:`<b>${esc(e.kind||'Movie')}</b>`}</span>`}
+ ${t&&e.stub?`<span class="stubpic">${img(e.stub,'Ticket')}</span>`:`<span class="tkt"><em>${esc(t?e.theatre||'Theatre':e.platform||'OTT')}</em><span>${dmy(e.date)} ${t?esc(e.time)+(hm(e.runtime)?' · '+hm(e.runtime):''):''}</span>
+ ${t?`<span>${e.screen?'Screen '+esc(e.screen):''}</span><b>Row ${esc(e.row||'–')} · Seat ${esc(e.seat||'–')}</b><b>${money(total(e))}</b>`:`<b>${esc(e.kind||'Movie')}${hm(e.runtime)?' · '+hm(e.runtime):''}</b>`}</span>`}
  <span class="rate">${+e.rating?'★ '+esc(e.rating)+' / 5':'Not rated'}</span></span>
  <span class="ink ${t?'':'ott'} ${t&&e.stub?'side':''}">${t?'THEATRE':esc(e.kind||'OTT')}<br>${dmy(e.date)}<br>★ SEEN ★</span><small>${n+1}</small></button>`;
 }
@@ -415,11 +426,16 @@ async function search(){
   out.innerHTML=found.length?'<div class="grid">'+found.map((m,i)=>`<button type="button" data-hit="${i}">${m.poster_path?img('https://image.tmdb.org/t/p/w185'+m.poster_path,''):''}<br>${esc(m.title)} ${esc((m.release_date||'').slice(0,4))}</button>`).join('')+'</div>':'No match found. You can add a cover from your gallery.';
  }catch(x){out.textContent='Search failed. Check your connection and try again.'}
 }
+const hm=n=>+n>0?`${Math.floor(n/60)}h ${Math.round(n%60)}m`:'';
 function pick(m){
  const f=$('form');f.elements.title.value=m.title;
  if(LANG[m.original_language])f.elements.language.value=LANG[m.original_language];
  if(m.poster_path){const u='https://image.tmdb.org/t/p/w342'+m.poster_path,c=f.elements.cover;c.value=u;c.parentNode.querySelector('div').innerHTML=img(u,'Poster')}
  $('#hits').textContent='';sync();
+ const box=f.elements.runtime;box.value='';
+ fetch('https://api.themoviedb.org/3/movie/'+m.id+'?api_key='+encodeURIComponent(localStorage.getItem('tmdb')))
+  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(box.isConnected&&f.elements.title.value===m.title&&!box.value)box.value=j.runtime||''})
+  .catch(()=>{$('#msg').textContent='Runtime not found. You can type it in.'});
 }
 document.addEventListener('change',async ev=>{
  const t=ev.target;
