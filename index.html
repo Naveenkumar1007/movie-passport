@@ -255,6 +255,7 @@ function summaries(){
  const i=current(g),[k,l]=g[i],x=stats(l),step=(n,t,a)=>g[n]?`<button data-period="${esc(g[n][0])}" aria-label="${a}">${t}</button>`:'<span></span>';
  return `${tabs}<div class="stepper">${step(i+1,'‹','Earlier')}<h2>${esc(label(k))}</h2>${step(i-1,'›','Later')}</div>
  <div class="spend"><small>Total spent</small><b>${money(x.spent)}</b></div>
+ <section class="panel"><h2>💸 Where it went</h2>${Object.entries(COSTS).map(([c,n])=>{const v=sum(x.th,c);return `<div class="rank"><span style="width:${x.spent?v/x.spent*100:0}%"></span><em>${n}</em><b>${money(v)}</b></div>`}).join('')}</section>
  <div class="duo"><div><b>${x.th.length}</b>🎬 Theatre</div><div><b>${x.ott.length}</b>📺 OTT<small>${x.kinds.map(([n,c])=>c+' '+esc(n)).join(' · ')}</small></div></div>
  ${bars('📍 Theatre visits',x.theatres)}${bars('🗣 Languages',x.langs)}
  <div class="duo picks">${pickCard('🏆 Best',x.best)}${pickCard('👎 Worst',x.worst)}</div>
