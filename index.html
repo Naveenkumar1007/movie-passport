@@ -269,7 +269,7 @@ function share(){
  const g=periods(),[k,l]=g[current(g)],x=stats(l),year=span==='Yearly'&&/^\d{4}$/.test(k);
  const c=document.createElement('canvas');c.width=1080;c.height=year?2100:1360;
  const d=c.getContext('2d');
- const text=(t,px,y,size,color='#f6f4ff',max=960,align='left')=>{d.font=`800 ${size}px Outfit,sans-serif`;d.fillStyle=color;d.textAlign=align;t=String(t);if(d.measureText(t).width>max){while(t&&d.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}d.fillText(t,px,y)};
+ const text=(t,px,y,size,color='#f6f4ff',max=960,align='left')=>{d.font=`800 ${size}px Outfit,sans-serif`;d.fillStyle=color;d.textAlign=align;t=String(t);while(size>24&&d.measureText(t).width>max){size-=2;d.font=`800 ${size}px Outfit,sans-serif`}if(d.measureText(t).width>max){while(t&&d.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}d.fillText(t,px,y)};
  const box=(px,y,w,h,fill,r=32)=>{d.fillStyle=fill;d.beginPath();d.moveTo(px+r,y);d.arcTo(px+w,y,px+w,y+h,r);d.arcTo(px+w,y+h,px,y+h,r);d.arcTo(px,y+h,px,y,r);d.arcTo(px,y,px+w,y,r);d.fill()};
  const grad=(a,b,x0,y0,x1,y1)=>{const q=d.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
  d.fillStyle=grad('#2d1854','#0e0b22',1080,0,0,900);d.fillRect(0,0,c.width,c.height);
@@ -278,10 +278,10 @@ function share(){
  if(profile?.name)text(profile.name.toUpperCase()+'  •  '+profile.no,540,240,30,'#aaa5d0',960,'center');
  box(60,280,960,270,grad('#ff5c7a','#ffb547',60,280,1020,550),40);
  d.fillStyle='#1d1239';[60,1020].forEach(px=>{d.beginPath();d.arc(px,415,34,0,7);d.fill()});
- text('TOTAL SPENT',540,345,32,'#3a1230',860,'center');
- text(cur+x.spent.toLocaleString(),540,488,140,'#1a0b1e',860,'center');
+ text(year?'DAYS IN THEATRE':'TIME IN THEATRE',540,345,32,'#3a1230',860,'center');
+ text(year?(sum(x.th,'runtime')/1440).toFixed(1)+' days':hm(sum(x.th,'runtime'))||'0h 0m',540,488,140,'#1a0b1e',860,'center');
  d.strokeStyle='#1a0b1e66';d.lineWidth=4;d.setLineDash([14,14]);d.beginPath();d.moveTo(120,518);d.lineTo(960,518);d.stroke();d.setLineDash([]);
- [[60,x.th.length,'IN THEATRES','#3ee6c4'],[555,x.ott.length,'ON OTT','#ffb547']].forEach(([px,n,t,col])=>{box(px,580,465,180,'#1e1a43');text(n,px+232,690,100,col,420,'center');text(t,px+232,735,28,'#aaa5d0',420,'center')});
+ [[60,x.th.length,'IN THEATRES','#3ee6c4'],[390,cur+x.spent.toLocaleString(),'TOTAL SPENT','#ff5c7a'],[720,x.ott.length,'ON OTT','#ffb547']].forEach(([px,n,t,col])=>{box(px,580,300,180,'#1e1a43');text(n,px+150,688,String(n).length>4?70:96,col,270,'center');text(t,px+150,735,26,'#aaa5d0',270,'center')});
  [[60,'THEATRES',x.theatres],[555,'LANGUAGES',x.langs]].forEach(([px,title,rows])=>{
   box(px,790,465,320,'#1e1a43');text(title,px+32,845,30,'#ff5c7a');
   rows.slice(0,4).forEach(([n,v],i)=>{const y=895+i*55;text(n,px+32,y,32,'#f6f4ff',320);text('×'+v,px+433,y,32,'#3ee6c4',90,'right');box(px+32,y+12,401,8,'#342f66',4);box(px+32,y+12,Math.max(10,401*v/rows[0][1]),8,'#3ee6c4',4)});
