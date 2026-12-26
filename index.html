@@ -204,6 +204,7 @@ function form(){
  <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide"><div class="snap"><div>${img(e.stub,'Ticket')}</div><p>Add ticket photo</p><input type="file" accept="image/*" capture="environment" id="cam" data-pic="stub"><label for="cam">📷 Camera</label><input type="file" accept="image/*" id="gal" data-pic="stub"><label for="gal">🖼 Gallery</label><input type="hidden" name="stub" value="${esc(e.stub)}"></div></div></div></section>
  <section class="wide" data-for="Theatre" data-watched><h2>What it cost</h2>${Object.entries(COSTS).map(([k,n])=>`<label class="cost"><span>${icons[k]} ${n}</span><input name="${k}" value="${esc(e[k])}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="₹0"></label>`).join('')}<div class="total" id="tot"></div></section>
  <section class="wide verdict" data-watched><h2>Your rating</h2><div id="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5">${'<span>★</span>'.repeat(5)}</div><b id="rv"></b><input type="hidden" name="rating" value="${+e.rating||0}"></section>
+ <div class="wide" data-watched>${inp('companion','👥 Watched with',e.companion,'list="cw" maxlength="40" placeholder="My brother, my family…"')}<datalist id="cw">${[...new Set([...items.map(x=>x.companion).filter(Boolean),'Alone','My brother','My family','My brother’s friends','My colleagues','My friends'])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
  <textarea class="wide" name="notes" rows="3" placeholder="Notes (optional)" aria-label="Notes">${esc(e.notes)}</textarea>
  <button class="main wide savebar">Save ticket</button></form>
  <datalist id="th">${names('theatre')}</datalist><datalist id="pf">${names('platform')}<option value="Netflix"><option value="Prime Video"><option value="JioHotstar"><option value="SonyLIV"><option value="ZEE5"></datalist>`;
@@ -233,7 +234,7 @@ function hero(l){
 }
 function detail(e){
  const t=e.type==='Theatre';
- const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
+ const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],['Watched with',e.companion],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
  return `<button data-back>← Back</button><h2>${esc(e.title)}</h2>${e.cover?img(e.cover,'Poster').replace('<img','<img class="big"'):''}${rows.filter(r=>r[1]).map(([k,v])=>`<p>${k}: <b>${esc(v)}</b></p>`).join('')}
  ${t&&e.stub?`<details><summary>Ticket photo</summary>${img(e.stub,'Ticket').replace('<img','<img class="big"')}</details>`:''}
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
@@ -298,7 +299,7 @@ function leafPage(n){
  const t=e.type==='Theatre';
  return `<button class="page" data-open="${esc(e.id)}">
  <span class="photo">${img(e.cover,'Poster')||'<span>🎬</span>'}</span>
- <span class="info"><strong>${esc(e.title)}</strong><span>${esc([e.language,e.format].filter(Boolean).join(' · '))}</span>
+ <span class="info"><strong>${esc(e.title)}</strong><span>${esc([e.language,e.format].filter(Boolean).join(' · '))}</span>${e.companion?`<span>👥 ${esc(e.companion)}</span>`:''}
  ${t&&e.stub?`<span class="stubpic">${img(e.stub,'Ticket')}</span>`:`<span class="tkt"><em>${esc(t?e.theatre||'Theatre':e.platform||'OTT')}</em><span>${dmy(e.date)} ${t?esc(e.time):''}</span>
  ${t?`<span>${e.screen?'Screen '+esc(e.screen):''}</span><b>Row ${esc(e.row||'–')} · Seat ${esc(e.seat||'–')}</b><b>${money(total(e))}</b>`:`<b>${esc(e.kind||'Movie')}</b>`}</span>`}
  <span class="rate">${+e.rating?'★ '+esc(e.rating)+' / 5':'Not rated'}</span></span>
@@ -312,7 +313,7 @@ function picker(){
 }
 function front(){
  if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
- if(!profileReady&&!editName)return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2><p>Loading your details…</p></div></div><div class="turn"><button data-turn="-1">Cover</button></div>`;
+ if(!profileReady&&!editName)return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2><p>Loading your details…</p></div></div><div class="turn"><button data-turn="-1">Back</button></div>`;
  const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
  const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
  return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2>
@@ -320,7 +321,7 @@ function front(){
  ${ask?`<label>Name<input id="pname" value="${esc(name)}" maxlength="30"></label><label>Passport no.<input id="pno" value="${esc(no)}" maxlength="16"></label><button id="savepass" class="main">Save</button>`
  :`<small>NAME</small><b>${esc(name.toUpperCase())}</b><small>PASSPORT NO.</small><b>${esc(no)}</b><small>TYPE</small><b>CINEPHILE</b><small>DATE OF ISSUE</small><b>${dmy(issued)}</b><small>SHOWING MOVIES FROM</small><b>${[fm?new Date(2000,fm-1).toLocaleDateString('en-GB',{month:'long'}):'All months',fy||'All years'].join(', ').toUpperCase()}</b>`}
  </div></div><div class="mrz">P&lt;MOVIE&lt;&lt;${esc(name.toUpperCase().split(/\s+/).join('<'))}${'&lt;'.repeat(20)}<br>${esc(no.toUpperCase().replace(/[^A-Z0-9]/g,''))}${'&lt;'.repeat(4)}CINEPHILE${'&lt;'.repeat(20)}</div></div></div>
- <div class="turn"><button data-turn="-1">Cover</button><button data-turn="1" class="main">My movies</button></div>`;
+ <div class="turn"><button data-turn="-1">Back</button><button data-turn="1" class="main">Next</button></div>`;
 }
 document.addEventListener('click',ev=>{
  const id=ev.target.id;
