@@ -161,6 +161,7 @@ nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -324,7 +325,7 @@ function picker(){
  return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${[...Array(12).keys()].map(m=>opt(String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'}),fm)).join('')}</select></div>`;
 }
 function front(){
- if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div>`;
+ if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div><button id="pdf" class="main wideBtn">⬇ Download PDF</button>`;
  if(!profileReady&&!editName)return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2><p>Loading your details…</p></div></div><div class="turn"><button data-turn="-1">Back</button></div>`;
  const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
  const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
@@ -489,6 +490,62 @@ document.addEventListener('pointerdown',ev=>{
  if(m&&!m.contains(ev.target))m.open=false;
 },true);
 document.addEventListener('keydown',ev=>{const m=$('#who details[open]');if(m&&ev.key==='Escape')m.open=false});
+const loadImg=src=>new Promise(res=>{
+ if(!src)return res(null);
+ const i=new Image();if(src.startsWith('http'))i.crossOrigin='anonymous';
+ const t=setTimeout(()=>res(null),15000);
+ i.onload=()=>{clearTimeout(t);res(i)};i.onerror=()=>{clearTimeout(t);res(null)};
+ i.src=src.startsWith('http')?src+'?pdf':src;
+});
+let making=false;
+async function makePdf(){
+ if(making)return;
+ if(!window.jspdf){$('#msg').textContent='The PDF tool didn’t load. Check your internet and reopen.';return}
+ const all=seen().filter(e=>(!fy||String(e.date).slice(0,4)===fy)&&(!fm||String(e.date).slice(5,7)===fm));
+ if(!all.length){$('#msg').textContent='No movies for that year and month.';return}
+ making=true;$('#msg').textContent='Preparing your PDF…';
+ try{
+  const c=document.createElement('canvas');c.width=1240;c.height=1754;const d=c.getContext('2d');
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  let missing=0,first=true;
+  const add=()=>{if(!first)pdf.addPage();first=false;pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,210,297)};
+  const fill=col=>{d.fillStyle=col;d.fillRect(0,0,1240,1754)};
+  const text=(t,x,y,size,col='#2b2140',max=1100,align='left')=>{t=String(t);d.textAlign=align;const set=()=>d.font=`800 ${size}px Outfit,sans-serif`;set();while(size>20&&d.measureText(t).width>max){size-=2;set()}d.fillStyle=col;d.fillText(t,x,y,max)};
+  const fit=(im,x,y,w,h)=>{const k=Math.min(w/im.width,h/im.height),a=im.width*k,b=im.height*k;d.fillStyle='#fff';d.fillRect(x+(w-a)/2-8,y+(h-b)/2-8,a+16,b+16);d.drawImage(im,x+(w-a)/2,y+(h-b)/2,a,b)};
+  const period=[fm?new Date(2000,fm-1).toLocaleDateString('en-GB',{month:'long'}):'All months',fy||'All years'].join(', ');
+  fill('#14233b');text('MOVIE PASSPORT',620,330,100,'#dfc27d',1100,'center');
+  const logo=await loadImg('logo-512.png');if(logo){d.save();d.beginPath();d.arc(620,850,330,0,7);d.clip();d.drawImage(logo,290,520,660,660);d.restore()}
+  text('THE CINEPHILE’S JOURNAL',620,1450,44,'#dfc27d',1100,'center');add();
+  const p=profile||{};fill('#f4ecd8');text('PASSPORT HOLDER',620,240,70,'#2b2140',1100,'center');
+  [['NAME',(p.name||'—').toUpperCase()],['PASSPORT NO.',p.no||'—'],['TYPE','CINEPHILE'],['DATE OF ISSUE',p.issued?dmy(p.issued):'—'],['MOVIES FROM',period.toUpperCase()],['TOTAL MOVIES',all.length]].forEach(([k,v],i)=>{text(k,160,420+i*160,30,'#8b7658');text(v,160,485+i*160,60)});add();
+  for(let n=0;n<all.length;n++){
+   const e=all[n],top=n%2*877,t=e.type==='Theatre';
+   if(!(n%2))fill('#f4ecd8');
+   $('#msg').textContent=`Making PDF: movie ${n+1} of ${all.length}`;
+   const poster=await loadImg(e.cover),stub=t?await loadImg(e.stub):null;
+   if(e.cover&&!poster)missing++;
+   if(poster)fit(poster,60,top+90,460,690);else{d.fillStyle='#ddd2b8';d.fillRect(60,top+90,460,690);text('NO POSTER',290,top+450,40,'#8b7658',400,'center')}
+   text(e.title.toUpperCase(),570,top+130,50,'#2b2140',610);
+   text([e.language,e.format].filter(Boolean).join(' · '),570,top+180,32,'#2b2140',610);
+   let y=top+240;const line=v=>{if(v){text(v,570,y,32,'#2b2140',610);y+=46}};
+   if(stub){fit(stub,590,y-20,340,400);y+=420;line(dmy(e.date))}
+   else{
+    line(t?e.theatre:e.platform||'OTT');line(dmy(e.date)+(t&&e.time?' '+e.time:''));
+    if(t){line(e.screen&&'Screen '+e.screen);line(`Row ${e.row||'–'} · Seat ${e.seat||'–'}`);line('Total '+cur+total(e).toLocaleString())}else line(e.kind||'Movie');
+   }
+   line(hm(e.runtime));line(e.companion&&'With '+e.companion);line(+e.rating?'★ '+e.rating+' / 5':'');
+   d.save();d.translate(1040,top+710);d.rotate(-.28);d.strokeStyle=d.fillStyle=t?'#b0203f':'#14657a';d.globalAlpha=.75;d.lineWidth=5;
+   [105,95].forEach(r=>{d.beginPath();d.arc(0,0,r,0,7);d.stroke()});
+   [t?'THEATRE':String(e.kind||'OTT').toUpperCase(),dmy(e.date),'★ SEEN ★'].forEach((v,i)=>text(v,0,-30+i*38,28,d.strokeStyle,170,'center'));d.restore();
+   text(n+1,1180,top+845,26,'#8b7658',100,'right');
+   if(n%2||n===all.length-1){d.fillStyle='#8b7658';d.fillRect(0,876,1240,3);add()}
+  }
+  pdf.save(`movie-passport-${fy||'all'}${fm?'-'+fm:''}.pdf`);
+  $('#msg').textContent=missing?`PDF created. ${missing} poster(s) couldn’t be loaded.`:'PDF created.';
+ }catch(x){$('#msg').textContent='Could not create the PDF. Try one month at a time.'}
+ making=false;
+}
+document.addEventListener('click',ev=>{if(ev.target.id==='pdf')makePdf()});
 function start(){
  if(!window.firebase)return say('Could not load the login service. Check your internet and reopen.');
  if(firebaseConfig.apiKey==='PASTE_HERE')return say('Setup needed: add your Firebase values to config.js.');
