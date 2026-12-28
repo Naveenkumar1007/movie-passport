@@ -147,6 +147,9 @@ nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
 .book.solo{margin-top:0}
 .filter{max-width:420px;margin-left:auto;margin-right:auto}
 .spent-time{font-size:2.4rem;font-weight:800;color:var(--mint)}
+#pdf{display:block;margin:14px auto 0;padding:8px 18px;font-size:14px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:30px}
+#pdf:hover{color:var(--ink);border-color:var(--mute)}
+.book.solo{height:clamp(360px,calc(100dvh - 320px),580px)}
 </style>
 </head>
 <body>
@@ -325,7 +328,7 @@ function picker(){
  return `<div class="two filter"><select id="fy" aria-label="Year">${opt('','All years',fy)}${years.map(y=>opt(y,y,fy)).join('')}</select><select id="fm" aria-label="Month">${opt('','All months',fm)}${[...Array(12).keys()].map(m=>opt(String(m+1).padStart(2,'0'),new Date(2000,m).toLocaleDateString('en-GB',{month:'long'}),fm)).join('')}</select></div>`;
 }
 function front(){
- if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div><button id="pdf" class="main wideBtn">⬇ Download PDF</button>`;
+ if(!stage)return `${picker()}<div class="book solo"><button class="cover-page" data-turn="1"><strong>MOVIE<br>PASSPORT</strong><img src="logo-512.png" alt=""><span>THE CINEPHILE’S JOURNAL</span><small>Tap or swipe to open</small></button></div><button id="pdf">↓ Download PDF</button>`;
  if(!profileReady&&!editName)return `<div class="book solo"><div class="id-page"><h2>PASSPORT HOLDER</h2><p>Loading your details…</p></div></div><div class="turn"><button data-turn="-1">Back</button></div>`;
  const p=profile||{},d=new Date().toLocaleDateString('en-CA'),ask=!p.name||editName;
  const no=p.no||'MP-'+d.slice(2).replace(/-/g,''),issued=p.issued||d,name=p.name||'';
@@ -506,16 +509,21 @@ async function makePdf(){
  making=true;$('#msg').textContent='Preparing your PDF…';
  try{
   const c=document.createElement('canvas');c.width=1240;c.height=1754;const d=c.getContext('2d');
-  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:[88,125],compress:true});
   let missing=0,first=true;
-  const add=()=>{if(!first)pdf.addPage();first=false;pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,210,297)};
+  const add=(w=88,h=125,src=c)=>{if(!first)pdf.addPage([w,h],w>h?'l':'p');first=false;pdf.addImage(src.toDataURL('image/jpeg',.9),'JPEG',0,0,w,h)};
+  const round=(x,y,w,h,r)=>{d.beginPath();d.moveTo(x+r,y);d.arcTo(x+w,y,x+w,y+h,r);d.arcTo(x+w,y+h,x,y+h,r);d.arcTo(x,y+h,x,y,r);d.arcTo(x,y,x+w,y,r);d.closePath()};
   const fill=col=>{d.fillStyle=col;d.fillRect(0,0,1240,1754)};
   const text=(t,x,y,size,col='#2b2140',max=1100,align='left')=>{t=String(t);d.textAlign=align;const set=()=>d.font=`800 ${size}px Outfit,sans-serif`;set();while(size>20&&d.measureText(t).width>max){size-=2;set()}d.fillStyle=col;d.fillText(t,x,y,max)};
   const fit=(im,x,y,w,h)=>{const k=Math.min(w/im.width,h/im.height),a=im.width*k,b=im.height*k;d.fillStyle='#fff';d.fillRect(x+(w-a)/2-8,y+(h-b)/2-8,a+16,b+16);d.drawImage(im,x+(w-a)/2,y+(h-b)/2,a,b)};
   const period=[fm?new Date(2000,fm-1).toLocaleDateString('en-GB',{month:'long'}):'All months',fy||'All years'].join(', ');
-  fill('#14233b');text('MOVIE PASSPORT',620,330,100,'#dfc27d',1100,'center');
-  const logo=await loadImg('logo-512.png');if(logo){d.save();d.beginPath();d.arc(620,850,330,0,7);d.clip();d.drawImage(logo,290,520,660,660);d.restore()}
-  text('THE CINEPHILE’S JOURNAL',620,1450,44,'#dfc27d',1100,'center');add();
+  fill('#fff');round(0,0,1240,1754,70);d.fillStyle='#14233b';d.fill();
+  d.save();d.clip();d.fillStyle='#0c172a';d.fillRect(0,0,60,1754);d.restore();
+  d.strokeStyle='#dfc27d';d.lineWidth=5;round(120,70,1050,1614,36);d.stroke();d.lineWidth=2;round(138,88,1014,1578,28);d.stroke();
+  const gold=(t,y,size,gap)=>{d.fillStyle='#dfc27d';d.textAlign='center';d.font=`700 ${size}px Georgia,serif`;d.letterSpacing=gap+'px';d.fillText(t,645,y,940);d.letterSpacing='0px'};
+  gold('MOVIE',330,130,14);gold('PASSPORT',490,130,14);
+  const logo=await loadImg('logo-512.png');if(logo){d.save();d.beginPath();d.arc(645,930,290,0,7);d.clip();d.drawImage(logo,355,640,580,580);d.restore()}
+  gold('THE CINEPHILE’S JOURNAL',1450,46,6);gold('★ ★ ★',1560,40,10);add();
   const p=profile||{};fill('#f4ecd8');text('PASSPORT HOLDER',620,240,70,'#2b2140',1100,'center');
   [['NAME',(p.name||'—').toUpperCase()],['PASSPORT NO.',p.no||'—'],['TYPE','CINEPHILE'],['DATE OF ISSUE',p.issued?dmy(p.issued):'—'],['MOVIES FROM',period.toUpperCase()],['TOTAL MOVIES',all.length]].forEach(([k,v],i)=>{text(k,160,420+i*160,30,'#8b7658');text(v,160,485+i*160,60)});add();
   for(let n=0;n<all.length;n++){
@@ -538,7 +546,8 @@ async function makePdf(){
    [105,95].forEach(r=>{d.beginPath();d.arc(0,0,r,0,7);d.stroke()});
    [t?'THEATRE':String(e.kind||'OTT').toUpperCase(),dmy(e.date),'★ SEEN ★'].forEach((v,i)=>text(v,0,-30+i*38,28,d.strokeStyle,170,'center'));d.restore();
    text(n+1,1180,top+845,26,'#8b7658',100,'right');
-   if(n%2||n===all.length-1){d.fillStyle='#8b7658';d.fillRect(0,876,1240,3);add()}
+   if(n%2){d.fillStyle='#8b7658';d.fillRect(0,875,1240,4);add(125,176)}
+   else if(n===all.length-1){const one=document.createElement('canvas');one.width=1240;one.height=877;one.getContext('2d').drawImage(c,0,0);add(125,88,one)}
   }
   pdf.save(`movie-passport-${fy||'all'}${fm?'-'+fm:''}.pdf`);
   $('#msg').textContent=missing?`PDF created. ${missing} poster(s) couldn’t be loaded.`:'PDF created.';
