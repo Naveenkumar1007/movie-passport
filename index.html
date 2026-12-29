@@ -165,6 +165,7 @@ nav{grid-template-columns:1fr 1fr 70px 1fr 1fr}nav button{font-size:14px;padding
 #wrapped img{max-width:100%;max-height:calc(100dvh - 110px);border-radius:18px;animation:pop .35s}#wrapped .row{margin:0}
 #bars{display:flex;gap:4px;width:min(100%,420px)}#bars i{flex:1;height:4px;border-radius:4px;background:#555}#bars i.on2{background:#fff}
 @keyframes pop{from{opacity:.3;transform:scale(.96)}}
+#sharemenu{position:absolute;left:12px;right:12px;bottom:12px;max-width:420px;margin:auto;display:grid;gap:8px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px}
 </style>
 </head>
 <body>
@@ -225,7 +226,7 @@ function form(){
  <section class="wide stub" data-for="Theatre" data-watched><h2>Your seat</h2><div class="two">${inp('row','Row',e.row)}${inp('seat','Seat',e.seat)}</div><div class="two tear">${inp('screen','Screen',e.screen)}${inp('time','Show time',e.time,'type="time"')}<div class="wide"><div class="snap"><div>${img(e.stub,'Ticket')}</div><p>Add ticket photo</p><input type="file" accept="image/*" capture="environment" id="cam" data-pic="stub"><label for="cam">📷 Camera</label><input type="file" accept="image/*" id="gal" data-pic="stub"><label for="gal">🖼 Gallery</label><input type="hidden" name="stub" value="${esc(e.stub)}"></div></div></div></section>
  <section class="wide" data-for="Theatre" data-watched><h2>What it cost</h2>${Object.entries(COSTS).map(([k,n])=>`<label class="cost"><span>${icons[k]} ${n}</span><input name="${k}" value="${esc(e[k])}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="₹0"></label>`).join('')}<div class="total" id="tot"></div></section>
  <section class="wide verdict" data-watched><h2>Your rating</h2><div id="stars" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5">${'<span>★</span>'.repeat(5)}</div><b id="rv"></b><input type="hidden" name="rating" value="${+e.rating||0}"></section>
- <div class="wide" data-watched>${inp('companion','👥 Watched with',e.companion,'list="cw" maxlength="40" placeholder="My brother, my family…"')}<datalist id="cw">${[...new Set([...items.map(x=>x.companion).filter(Boolean),'Alone','My brother','My family','My brother’s friends','My colleagues','My friends'])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+ <div class="wide" data-watched>${inp('companion','👥 Watched with',e.companion,'list="cw" maxlength="40" placeholder="My sibling, my family…"')}<datalist id="cw">${[...new Set([...items.map(x=>x.companion).filter(Boolean),'Alone','My sibling','My family','My brother’s friends','My colleagues','My friends'])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
  <textarea class="wide" name="notes" rows="3" placeholder="Notes (optional)" aria-label="Notes">${esc(e.notes)}</textarea>
  <button class="main wide savebar">Save ticket</button></form>
  <datalist id="th">${names('theatre')}</datalist><datalist id="pf">${names('platform')}<option value="Netflix"><option value="Prime Video"><option value="JioHotstar"><option value="SonyLIV"><option value="ZEE5"></datalist>`;
@@ -678,6 +679,7 @@ function tools(){
  <section class="panel"><h2>🎭 Theatre report card</h2>${rank(th,e=>e.theatre).map(([n,v])=>{const c=cards[n.toLowerCase()]||{},seat=rank(th.filter(e=>String(e.theatre).trim().toLowerCase()===n.toLowerCase()&&e.row),e=>e.row)[0],sc=ASPECTS.map(a=>+c[a]).filter(Boolean);
  return `<details data-th="${esc(n.toLowerCase())}"><summary><b>${esc(n)}</b> · ${v} visits${sc.length?' · ★ '+(sc.reduce((a,b)=>a+b)/sc.length).toFixed(1):''}</summary><div class="two">${ASPECTS.map(a=>`<label>${a}<select data-card="${a}"><option value="">–</option>${[1,2,3,4,5].map(i=>`<option ${+c[a]===i?'selected':''}>${i}</option>`).join('')}</select></label>`).join('')}<label class="wide">💺 Favourite seats<input data-card="fav" value="${esc(c.fav)}" placeholder="e.g. G7, G8"></label></div>${seat?`<p>Your most used row: ${esc(seat[0])}</p>`:''}</details>`}).join('')||'<p>Log a theatre visit first.</p>'}</section>
  ${bars('👥 Watched with',rank(all,e=>e.companion))}
+ <section class="panel"><h2>✏️ Rename a companion</h2><select id="from" aria-label="Current name">${rank(items,e=>e.companion).map(([n])=>`<option ${n.toLowerCase()==='my brother'?'selected':''}>${esc(n)}</option>`).join('')}</select><div class="row"><input id="to" value="My sibling" maxlength="40" aria-label="New name"><button id="rename" class="main">Rename</button></div></section>
  <section class="panel"><h2>💰 Monthly budget (${cur})</h2><input id="budget" type="number" min="0" value="${esc(extra.budget)}" placeholder="2000" aria-label="Monthly budget">${budgetNote()}</section>
  <section class="panel"><h2>🔁 Rewatches</h2>${re||'<p>Titles you log twice appear here.</p>'}</section>
  <section class="panel"><h2>🔒 PDF privacy</h2><label><input type="checkbox" id="stubs" ${extra.stubs?'checked':''} style="width:auto"> Include ticket photos (may show QR and booking codes)</label></section>
@@ -736,9 +738,47 @@ function showCard(){
  $('#wrapped img').src=wrapCards[wi].toDataURL('image/jpeg',.9);
  $('#bars').innerHTML=wrapCards.map((_,i)=>`<i class="${i<=wi?'on2':''}"></i>`).join('');
 }
+let wrapVideo=null,recording=false;
+async function shareFile(f){
+ if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')saveFile(f)}}else saveFile(f);
+}
+const shareMenu=html=>{let m=$('#sharemenu');if(!m){m=document.createElement('div');m.id='sharemenu';$('#wrapped').appendChild(m)}m.innerHTML=html+'<button data-wr="cancel">Cancel</button>'};
+async function makeVideo(){
+ const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t));
+ const c=document.createElement('canvas');c.width=720;c.height=1280;
+ if(!type||!c.captureStream)return shareMenu('<p>This browser can’t make videos. Share photos instead.</p>');
+ recording=true;shareMenu('<p id="vp">Making video… keep this screen open.</p>');
+ try{
+  const d=c.getContext('2d'),cards=[...wrapCards],PER=15000/cards.length,chunks=[];
+  const frame=t=>{const i=Math.min(cards.length-1,Math.floor(t/PER)),p=(t-i*PER)/PER,z=1+.04*p;
+   d.globalAlpha=1;d.drawImage(cards[i],360-360*z,640-640*z,720*z,1280*z);
+   if(i&&p<.15){d.globalAlpha=1-p/.15;d.drawImage(cards[i-1],0,0,720,1280)}};
+  frame(0);
+  const rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:4e6});
+  rec.ondataavailable=e=>chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);rec.start();
+  const start=performance.now();
+  await new Promise(res=>{const step=()=>{const t=performance.now()-start;frame(t);
+   if($('#vp'))$('#vp').textContent=`Making video… ${Math.min(100,Math.round(t/(cards.length*PER)*100))}%`;
+   if(t<cards.length*PER&&$('#wrapped'))requestAnimationFrame(step);else res()};step()});
+  rec.stop();await done;
+  if(!$('#wrapped'))return;
+  const ext=type.includes('mp4')?'mp4':'webm';
+  wrapVideo=new File(chunks,'movie-wrapped.'+ext,{type:'video/'+ext});
+  shareMenu(`<p>Your video is ready.${ext==='webm'?' It’s in WebM format, which some apps don’t accept.':''}</p><button data-wr="send" class="main">Share video</button><button data-wr="keep">Download video</button>`);
+ }catch(x){if($('#wrapped'))shareMenu('<p>Could not make the video. Share photos instead.</p>')}
+ finally{recording=false}
+}
 function wrapAct(a){
  if(a==='x')return $('#wrapped').remove();
- if(a==='share')return wrapCards[wi].toBlob(async b=>{const f=new File([b],`wrapped-${wi+1}.png`,{type:'image/png'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else saveFile(f)});
+ if(a==='share')return shareMenu('<p>Share as</p><button data-wr="photo" class="main">This photo</button><button data-wr="video">Video of all cards</button>');
+ if(a==='cancel')return $('#sharemenu')?.remove();
+ if(recording)return;
+ if(a==='photo'){$('#sharemenu').remove();return wrapCards[wi].toBlob(b=>shareFile(new File([b],`wrapped-${wi+1}.png`,{type:'image/png'})))}
+ if(a==='video')return makeVideo();
+ if(a==='send')return shareFile(wrapVideo);
+ if(a==='keep')return saveFile(wrapVideo);
+ if($('#sharemenu'))return;
  wi=Math.max(0,Math.min(wrapCards.length-1,wi+(+a)));showCard();
 }
 document.addEventListener('click',ev=>{
@@ -756,6 +796,15 @@ document.addEventListener('change',ev=>{
  if(t.id==='stubs'){extra.stubs=t.checked;saveExtra()}
  if(t.id==='restore'&&t.files[0])restore(t.files[0]);
  if(t.dataset.card){const n=t.closest('[data-th]').dataset.th;extra.theatres=extra.theatres||{};(extra.theatres[n]=extra.theatres[n]||{})[t.dataset.card]=t.value;saveExtra()}
+});
+document.addEventListener('click',ev=>{
+ if(ev.target.id!=='rename')return;
+ const from=$('#from').value.trim().toLowerCase(),to=$('#to').value.trim();
+ if(!from||!to)return;
+ const l=items.filter(e=>String(e.companion||'').trim().toLowerCase()===from);
+ l.forEach(e=>save({...e,companion:to}));
+ $('#msg').textContent=`Renamed in ${l.length} movie${l.length===1?'':'s'}.`;
+ setTimeout(draw,200);
 });
 function wrapBox(){
  const y=[...new Set(seen().map(e=>String(e.date).slice(0,4)))].sort().reverse();
