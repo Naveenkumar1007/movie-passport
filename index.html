@@ -150,6 +150,13 @@ nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
 #pdf{display:block;margin:14px auto 0;padding:8px 18px;font-size:14px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:30px}
 #pdf:hover{color:var(--ink);border-color:var(--mute)}
 .book.solo{height:clamp(360px,calc(100dvh - 320px),580px)}
+.plan{columns:160px;column-gap:10px}
+.plan section{break-inside:avoid;background:#f4ecd8;border:1px solid #b9996b;border-radius:14px;padding:0 8px 6px;margin:0 0 16px;position:relative}
+.plan h2{display:inline-block;margin:-2px 0 4px;padding:2px 14px;border-radius:20px;background:#ffc9b8;color:#2b2140;font-size:15px;transform:translateY(-8px)}
+.plan button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;border-bottom:1px solid #b9996b55;color:#2b2140;font-size:13px;padding:6px 0}
+.plan button:last-child{border-bottom:0}.plan button.past{opacity:.55}
+.plan em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;background:#8f1d35;color:#fff;border-radius:10px;padding:0 8px}
+#calpng{display:block;margin:14px auto 0;border-radius:30px;font-size:14px;padding:10px 20px}
 </style>
 </head>
 <body>
@@ -240,7 +247,7 @@ function hero(l){
 }
 function detail(e){
  const t=e.type==='Theatre';
- const rows=[['Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],['Watched with',e.companion],['Runtime',hm(e.runtime)],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
+ const rows=[[e.type==='Watchlist'?'Planned for':'Watched on',e.date],['Type',e.type==='OTT'?e.kind||'Movie':''],['Language',e.language],['Format',e.format],['Watched with',e.companion],['Runtime',hm(e.runtime)],t?['Theatre',e.theatre]:['Platform',e.platform],...(t?[['Screen',e.screen],['Show time',e.time],['Row',e.row],['Seat',e.seat],...Object.entries(COSTS).map(([k,n])=>[n,+e[k]?money(+e[k]):'']),['Total',money(total(e))]]:[]),['Rating',+e.rating?'★ '+e.rating:''],['Notes',e.notes]];
  return `<button data-back>← Back</button><h2>${esc(e.title)}</h2>${e.cover?img(e.cover,'Poster').replace('<img','<img class="big"'):''}${rows.filter(r=>r[1]).map(([k,v])=>`<p>${k}: <b>${esc(v)}</b></p>`).join('')}
  ${t&&e.stub?`<details><summary>Ticket photo</summary>${img(e.stub,'Ticket').replace('<img','<img class="big"')}</details>`:''}
  <div class="row"><button class="main" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}">Delete</button></div>`;
@@ -393,6 +400,61 @@ document.addEventListener('change',ev=>{
  pg=0;
  draw();
 });
+let wview='Calendar',wmode='To watch',wyear='';
+const day=(d,o)=>d?new Date(d+'T00:00').toLocaleDateString('en-US',o):'';
+function planned(){
+ const all=wmode==='Watched'?seen():items.filter(x=>x.type==='Watchlist');
+ return all.filter(e=>!wyear||String(e.date).slice(0,4)===wyear).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+const byMonth=l=>{const g={};l.forEach(e=>(g[String(e.date||'').slice(0,7)]=g[String(e.date||'').slice(0,7)]||[]).push(e));return Object.entries(g)};
+const monthName=m=>m?day(m+'-01',{month:'short',year:'numeric'}).toUpperCase():'NO DATE';
+const line=e=>`${e.title}${e.date?' ('+day(e.date,{weekday:'short'})+')':''}`;
+const tag=e=>e.type==='Watchlist'?e.venue||'Theatre':e.type;
+function watchlist(){
+ const all=wmode==='Watched'?seen():items.filter(x=>x.type==='Watchlist'),l=planned(),today=new Date().toLocaleDateString('en-CA');
+ const years=[...new Set(all.map(e=>String(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
+ const tabs=(attr,list,cur)=>`<div class="row">${list.map(v=>`<button data-${attr}="${v}" class="${v===cur?'on':''}">${v}</button>`).join('')}</div>`;
+ const head=tabs('wmode',['To watch','Watched'],wmode)+tabs('wview',['Calendar','Posters'],wview)+`<select id="wy" aria-label="Year"><option value="">All years</option>${years.map(y=>`<option ${y===wyear?'selected':''}>${y}</option>`).join('')}</select>`;
+ if(!l.length)return head+`<p>${wmode==='Watched'?'No watched movies for this period.':'Nothing saved to watch. Tap + and choose Watchlist.'}</p>`;
+ return head+(wview==='Posters'?grid(l):'<div class="plan">'+byMonth(l).map(([m,list])=>`<section><h2>${esc(monthName(m))}</h2>${list.map(e=>`<button data-open="${esc(e.id)}" class="${wmode==='To watch'&&e.date&&e.date<today?'past':''}"><b>${esc(day(e.date,{month:'short',day:'numeric'}))}</b> – ${esc(line(e))} <em>${esc(tag(e))}</em></button>`).join('')}</section>`).join('')+'</div>')
+ +'<button id="calpng">↓ Download calendar</button>';
+}
+function downloadCal(){
+ const l=planned();if(!l.length)return;
+ const c=document.createElement('canvas'),d=c.getContext('2d'),W=1080,colW=495;
+ const font=(n,w=600)=>d.font=`${w} ${n}px Outfit,sans-serif`;
+ const wrap=(t,max)=>{font(27);const out=[''];String(t).split(' ').forEach(word=>{const k=out.length-1,next=out[k]?out[k]+' '+word:word;if(d.measureText(next).width>max&&out[k])out.push(word);else out[k]=next});return out};
+ const cols=[0,0],boxes=byMonth(l).map(([m,list])=>{
+  const rows=list.map(e=>({e,text:wrap(`${day(e.date,{month:'short',day:'numeric'})} – ${line(e)}`,colW-50)}));
+  const h=60+rows.reduce((a,r)=>a+r.text.length*34+50,0),col=cols[0]<=cols[1]?0:1,y=cols[col];cols[col]+=h+50;
+  return {m,rows,h,col,y};
+ });
+ c.width=W;c.height=260+Math.max(...cols);
+ if(c.height>16000){$('#msg').textContent='Too many movies for one image. Choose a single year.';return}
+ d.fillStyle='#120f2b';d.fillRect(0,0,W,c.height);
+ d.textAlign='center';d.fillStyle='#f6f4ff';font(64,800);d.fillText(`${wmode==='Watched'?'Movies I watched':'My watchlist'}${wyear?' in '+wyear:''}`,W/2,100,1000);
+ d.fillStyle='#ffb547';font(36,800);d.fillText(`${l.length} movie${l.length>1?'s':''}`,W/2,165);
+ d.textAlign='left';
+ const box=(x,y,w,h,col,r)=>{d.fillStyle=col;d.beginPath();d.moveTo(x+r,y);d.arcTo(x+w,y,x+w,y+h,r);d.arcTo(x+w,y+h,x,y+h,r);d.arcTo(x,y+h,x,y,r);d.arcTo(x,y,x+w,y,r);d.fill()};
+ boxes.forEach(b=>{
+  const x=30+b.col*(colW+30);let y=230+b.y;
+  box(x,y,colW,b.h,'#f4ecd8',28);box(x+22,y-24,220,50,'#ffc9b8',25);
+  d.fillStyle='#2b2140';font(28,800);d.fillText(monthName(b.m),x+45,y+11);
+  y+=72;
+  b.rows.forEach(r=>{
+   d.fillStyle='#2b2140';font(27);r.text.forEach(t=>{d.fillText(t,x+25,y,colW-50);y+=34});
+   font(21,800);const t=tag(r.e),w=d.measureText(t).width+28;box(x+25,y-20,w,32,'#8f1d35',16);d.fillStyle='#fff';d.fillText(t,x+39,y+3);y+=50;
+  });
+ });
+ c.toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`movie-calendar-${wmode==='Watched'?'watched':'watchlist'}-${wyear||'all'}.png`;a.click();$('#msg').textContent='Calendar downloaded.'});
+}
+document.addEventListener('click',ev=>{
+ const {wview:v,wmode:m}=ev.target.dataset;
+ if(v){wview=v;draw()}
+ if(m){wmode=m;wyear='';draw()}
+ if(ev.target.id==='calpng')downloadCal();
+});
+document.addEventListener('change',ev=>{if(ev.target.id==='wy'){wyear=ev.target.value;draw()}});
 function draw(){
  $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Summary:'Summary'}[tab];
  const b=(t,n)=>`<button data-tab="${t}" class="${t===tab?'cur':''}">${n}</button>`;
@@ -400,7 +462,7 @@ function draw(){
  if(tab==='Add')$('nav').innerHTML='';
  const e=items.find(x=>x.id===openId),month=new Date().toLocaleDateString('en-CA').slice(0,7);
  const wish=items.filter(x=>x.type==='Watchlist');
- $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?summaries():tab==='Watchlist'?(wish.length?grid(wish):'<p>Nothing saved to watch yet.</p>')
+ $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?summaries():tab==='Watchlist'?watchlist()
  :home();
  sync();
 }
@@ -433,6 +495,7 @@ async function search(){
 const hm=n=>+n>0?`${Math.floor(n/60)}h ${Math.round(n%60)}m`:'';
 function pick(m){
  const f=$('form');f.elements.title.value=m.title;
+ if(f.elements.status.value==='Watchlist'&&m.release_date)f.elements.date.value=m.release_date;
  if(LANG[m.original_language])f.elements.language.value=LANG[m.original_language];
  if(m.poster_path){const u='https://image.tmdb.org/t/p/w342'+m.poster_path,c=f.elements.cover;c.value=u;c.parentNode.querySelector('div').innerHTML=img(u,'Poster')}
  $('#hits').textContent='';sync();
