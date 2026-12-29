@@ -158,6 +158,13 @@ nav{display:grid;grid-template-columns:1fr 1fr 70px 2fr;justify-items:center}
 .plan em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;background:#8f1d35;color:#fff;border-radius:10px;padding:0 8px}
 .calbtns{display:flex;justify-content:center;gap:10px;margin-top:14px}.calbtns button{border-radius:30px;font-size:14px;padding:10px 20px}
 nav{grid-template-columns:1fr 1fr 70px 1fr 1fr}nav button{font-size:14px;padding-left:2px;padding-right:2px}nav .add{font-size:32px}
+.hit{display:block;width:100%;text-align:left;margin-top:6px}.panel details{margin-top:8px;background:#120f2b}
+.filebtn{padding:12px;border:1px solid var(--line);border-radius:16px;cursor:pointer;color:var(--ink);font-size:16px}
+.wrapbanner{background:linear-gradient(120deg,#5b2a86,#a4133c);margin:0 0 12px}.wrapbanner .row{margin:0}
+#wrapped{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px}
+#wrapped img{max-width:100%;max-height:calc(100dvh - 110px);border-radius:18px;animation:pop .35s}#wrapped .row{margin:0}
+#bars{display:flex;gap:4px;width:min(100%,420px)}#bars i{flex:1;height:4px;border-radius:4px;background:#555}#bars i.on2{background:#fff}
+@keyframes pop{from{opacity:.3;transform:scale(.96)}}
 </style>
 </head>
 <body>
@@ -198,7 +205,7 @@ const sel=(n,l,v,opts)=>`<label>${l}<select name="${n}">${[...new Set([v,...opts
 const seg=(n,v,opts)=>`<div class="seg">${opts.map(([o,l])=>`<label><input type="radio" name="${n}" value="${o}" ${o===v?'checked':''}><span>${l}</span></label>`).join('')}</div>`;
 const pic=(n,v,cls,label)=>`<label class="pic ${cls}"><div>${img(v,label)||'＋<br>'+label}</div><input type="file" accept="image/*" data-pic="${n}" aria-label="${label}"><input type="hidden" name="${n}" value="${esc(v)}"></label>`;
 function form(){
- const e=editing||{date:new Date().toLocaleDateString('en-CA'),language:'English'};
+ const e=editing||defaults();
  const venue=e.venue||(e.type==='OTT'?'OTT':'Theatre');
  const names=k=>[...new Set(items.map(x=>x[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
  const icons={ticket:'🎟️',parking:'🅿️',snacks:'🍿',travel:'🛵',fee:'🧾',other:'✨'};
@@ -482,13 +489,13 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='wy'){wyear=ev.target.value;draw()}});
 function draw(){
- $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Watched:'Watched',Summary:'Summary'}[tab];
+ $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Watched:'Watched',Tools:'My tools',Summary:'Summary'}[tab];
  const b=(t,n)=>`<button data-tab="${t}" class="${t===tab?'cur':''}">${n}</button>`;
  $('nav').innerHTML=b('Passport','Home')+b('Watchlist','Watchlist')+'<button class="add" data-tab="Add" aria-label="Add movie">+</button>'+b('Watched','Watched')+b('Summary','Summary');
  if(tab==='Add')$('nav').innerHTML='';
  const e=items.find(x=>x.id===openId),month=new Date().toLocaleDateString('en-CA').slice(0,7);
  const wish=items.filter(x=>x.type==='Watchlist');
- $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?summaries():tab==='Watchlist'?(wmode='To watch',watchlist()):tab==='Watched'?(wmode='Watched',watchlist())
+ $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?wrapBox()+(budgetNote())+summaries():tab==='Tools'?tools():tab==='Watchlist'?(wmode='To watch',watchlist()+'<div class="calbtns"><button id="remind">⏰ Add reminders to phone calendar</button></div>'):tab==='Watched'?(wmode='Watched',watchlist())
  :home();
  sync();
 }
@@ -549,7 +556,8 @@ document.addEventListener('submit',async ev=>{
  d.type=d.status==='Watchlist'?'Watchlist':d.venue;delete d.status;
  d.id=editing?.id||Date.now().toString(36);
  const b=ev.target.querySelector('.main');b.disabled=true;
- if(await save(d)){editing=null;openId=period=null;tab=d.type==='Watchlist'?'Watchlist':'Passport';$('#msg').textContent='Saved.';draw()}else b.disabled=false;
+ if(await save(d)){
+  const over=+extra.budget&&monthSpend(today().slice(0,7))>+extra.budget;editing=null;openId=period=null;tab=d.type==='Watchlist'?'Watchlist':'Passport';$('#msg').textContent=over?'Saved. You’re over this month’s budget.':'Saved.';draw()}else b.disabled=false;
 });
 document.addEventListener('click',async ev=>{
  const b=ev.target.closest('button');if(!b)return;
@@ -620,7 +628,7 @@ async function makePdf(){
    const e=all[n],top=n%2*877,t=e.type==='Theatre';
    if(!(n%2))fill('#f4ecd8');
    $('#msg').textContent=`Making PDF: movie ${n+1} of ${all.length}`;
-   const poster=await loadImg(e.cover),stub=t?await loadImg(e.stub):null;
+   const poster=await loadImg(e.cover),stub=t&&extra.stubs?await loadImg(e.stub):null;
    if(e.cover&&!poster)missing++;
    if(poster)fit(poster,60,top+90,460,690);else{d.fillStyle='#ddd2b8';d.fillRect(60,top+90,460,690);text('NO POSTER',290,top+450,40,'#8b7658',400,'center')}
    text(e.title.toUpperCase(),570,top+130,50,'#2b2140',610);
@@ -645,6 +653,114 @@ async function makePdf(){
  making=false;
 }
 document.addEventListener('click',ev=>{if(ev.target.id==='pdf')makePdf()});
+let extra={},wrapCards=[],wi=0;
+const saveExtra=()=>userDoc?.set({extra},{merge:true}).catch(cloudError);
+const saveFile=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const monthSpend=m=>sum(seen().filter(e=>e.type==='Theatre'&&String(e.date).startsWith(m)));
+function budgetNote(){
+ const b=+extra.budget;if(!b)return '';
+ const s=monthSpend(today().slice(0,7));
+ return `<div class="rank"><span style="width:${Math.min(100,s/b*100)}%;${s>b?'background:#8f1d35':''}"></span><em>This month: ${money(s)} of ${money(b)}</em><b>${s>b?'Over by '+money(s-b):money(b-s)+' left'}</b></div>`;
+}
+function defaults(){
+ const l=seen().filter(e=>e.type==='Theatre').at(-1)||{};
+ return {date:today(),language:l.language||'English',format:l.format,theatre:l.theatre,companion:l.companion};
+}
+const found2=q=>seen().filter(e=>[e.title,e.theatre,e.platform,e.language,e.companion,e.format].join(' ').toLowerCase().includes(q.toLowerCase()));
+const results=q=>q.trim()?found2(q).map(e=>`<button class="hit" data-open="${esc(e.id)}"><b>${esc(e.title)}</b> ${dmy(e.date)} · ${esc(e.theatre||e.platform||'')}</button>`).join('')||'<p>No match.</p>':'';
+const rank=(l,f)=>{const m={};l.forEach(e=>{const n=String(f(e)||'').trim();if(n){const k=n.toLowerCase();(m[k]=m[k]||[n,0])[1]++}});return Object.values(m).sort((a,b)=>b[1]-a[1])};
+const ASPECTS=['Sound','Screen','Seats','Snacks','Parking'];
+function tools(){
+ const all=seen(),th=all.filter(e=>e.type==='Theatre'),cards=extra.theatres||{};
+ const re=rank(all,e=>e.title).filter(x=>x[1]>1).map(([t,n])=>`<p><b>${esc(t)}</b>: ${n} watches, ratings ${all.filter(e=>e.title.toLowerCase()===t.toLowerCase()).map(e=>+e.rating||'–').join(' → ')}</p>`).join('');
+ return `<section class="panel"><h2>🔎 Search</h2><input id="q" placeholder="Title, theatre, language, person" aria-label="Search movies"><div id="sr"></div></section>
+ <section class="panel"><h2>🎭 Theatre report card</h2>${rank(th,e=>e.theatre).map(([n,v])=>{const c=cards[n.toLowerCase()]||{},seat=rank(th.filter(e=>String(e.theatre).trim().toLowerCase()===n.toLowerCase()&&e.row),e=>e.row)[0],sc=ASPECTS.map(a=>+c[a]).filter(Boolean);
+ return `<details data-th="${esc(n.toLowerCase())}"><summary><b>${esc(n)}</b> · ${v} visits${sc.length?' · ★ '+(sc.reduce((a,b)=>a+b)/sc.length).toFixed(1):''}</summary><div class="two">${ASPECTS.map(a=>`<label>${a}<select data-card="${a}"><option value="">–</option>${[1,2,3,4,5].map(i=>`<option ${+c[a]===i?'selected':''}>${i}</option>`).join('')}</select></label>`).join('')}<label class="wide">💺 Favourite seats<input data-card="fav" value="${esc(c.fav)}" placeholder="e.g. G7, G8"></label></div>${seat?`<p>Your most used row: ${esc(seat[0])}</p>`:''}</details>`}).join('')||'<p>Log a theatre visit first.</p>'}</section>
+ ${bars('👥 Watched with',rank(all,e=>e.companion))}
+ <section class="panel"><h2>💰 Monthly budget (${cur})</h2><input id="budget" type="number" min="0" value="${esc(extra.budget)}" placeholder="2000" aria-label="Monthly budget">${budgetNote()}</section>
+ <section class="panel"><h2>🔁 Rewatches</h2>${re||'<p>Titles you log twice appear here.</p>'}</section>
+ <section class="panel"><h2>🔒 PDF privacy</h2><label><input type="checkbox" id="stubs" ${extra.stubs?'checked':''} style="width:auto"> Include ticket photos (may show QR and booking codes)</label></section>
+ <section class="panel"><h2>💾 Backup</h2><div class="row"><button id="backup">Download backup</button><label class="filebtn">Restore<input type="file" id="restore" accept=".json,application/json" hidden></label></div></section>`;
+}
+function reminders(){
+ const l=items.filter(e=>e.type==='Watchlist'&&e.date>=today());
+ if(!l.length){$('#msg').textContent='No upcoming watchlist dates.';return}
+ const t=v=>String(v).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,' ');
+ const ev=l.map(e=>['BEGIN:VEVENT',`UID:${e.id}@moviepassport`,`DTSTAMP:${today().replace(/-/g,'')}T000000Z`,`DTSTART;VALUE=DATE:${e.date.replace(/-/g,'')}`,`SUMMARY:🎬 ${t(e.title)}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Movie tomorrow','END:VALARM','END:VEVENT'].join('\r\n'));
+ saveFile(new File([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Movie Passport//EN',...ev,'END:VCALENDAR'].join('\r\n')],'movie-reminders.ics',{type:'text/calendar'}));
+}
+async function restore(file){
+ try{
+  const j=JSON.parse(await file.text());
+  const l=j.app==='movie-passport'&&j.items.filter(e=>e&&/^[\w-]+$/.test(e.id)&&typeof e.title==='string');
+  if(!l||!l.length)throw 0;
+  l.forEach(e=>col.doc(e.id).set(e).catch(cloudError));
+  if(j.extra){extra=j.extra;saveExtra()}
+  $('#msg').textContent=`Restored ${l.length} movies.`;
+ }catch(x){$('#msg').textContent='That file isn’t a Movie Passport backup.'}
+}
+async function wrapped(year){
+ const l=seen().filter(e=>String(e.date).startsWith(year));
+ if(!l.length){$('#msg').textContent='No movies in '+year+' yet.';return}
+ $('#msg').textContent='Rolling your reel…';
+ const th=l.filter(e=>e.type==='Theatre'),mins=sum(th,'runtime'),best=[...l].sort((a,b)=>(+b.rating||0)-(+a.rating||0))[0],art=await loadImg(best.cover);
+ const months=[...Array(12)].map((_,m)=>l.filter(e=>+String(e.date).slice(5,7)===m+1).length),busy=months.indexOf(Math.max(...months));
+ const mname=m=>new Date(2000,m).toLocaleDateString('en-GB',{month:'long'});
+ const house=rank(th,e=>e.theatre)[0],mate=rank(l,e=>e.companion)[0],lang=rank(l,e=>e.language)[0];
+ const card=(bg,ink,hi,draw)=>{
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const d=c.getContext('2d');
+  d.fillStyle=bg;d.fillRect(0,0,1080,1920);
+  d.globalAlpha=.09;d.strokeStyle=ink;d.lineWidth=46;for(let r=180;r<1500;r+=150){d.beginPath();d.arc(960,260,r,0,7);d.stroke()}d.globalAlpha=1;
+  d.fillStyle='#0b0814';d.fillRect(0,0,70,1920);d.fillRect(1010,0,70,1920);d.fillStyle=bg;for(let y=20;y<1920;y+=80){d.fillRect(18,y,34,44);d.fillRect(1028,y,34,44)}
+  const text=(t,y,size,col=ink,font='Outfit',max=860)=>{d.textAlign='center';d.fillStyle=col;d.font=`800 ${size}px ${font},sans-serif`;d.fillText(String(t),540,y,max)};
+  draw(text,d);text('MY MOVIE PASSPORT • '+year,1850,28);return c;
+ };
+ const big=(k,v,f,s)=>(t)=>{t(k,520,52);t(v,960,String(v).length>8?150:360,s);t(f,1180,56)};
+ wrapCards=[
+  card('#ff4d6d','#fff7e8','#1a0b2e',t=>{t('NOW SHOWING',420,54);t(year,900,380,'#1a0b2e','Georgia');t('YOUR YEAR',1140,110);t('AT THE MOVIES',1260,90);t('starring '+(profile?.name||'you'),1500,48)}),
+  card('#2b1a6b','#f6f4ff','#3ee6c4',(t,d)=>{big('YOU WATCHED',l.length,'movies','#3ee6c4')(t);t(`${th.length} on the big screen · ${l.length-th.length} on OTT`,1360,42);if(mins)t(`${(mins/1440).toFixed(1)} days in the dark`,1470,56,'#ffb547')}),
+  house&&card('#ffb547','#2a1400','#a4133c',big('YOUR SECOND HOME',house[0],`${house[1]} visits`,'#a4133c')),
+  mate&&card('#0f766e','#effffb','#ffd166',big('PARTNER IN POPCORN',mate[0],`${mate[1]} movies together`,'#ffd166')),
+  card('#111018','#f6f4ff','#ffb547',(t,d)=>{t(+best.rating?'YOUR MOVIE OF THE YEAR':'ONE TO REMEMBER',260,50,'#ffb547');if(art){d.save();d.translate(540,900);d.rotate(-.04);d.fillStyle='#fff';d.fillRect(-372,-552,744,1104);d.drawImage(art,-360,-540,720,1080);d.restore()}t(best.title,1620,70);if(+best.rating)t('★ '+best.rating+' / 5',1720,56,'#ffb547')}),
+  card('#e9ddc3','#241a3d','#a4133c',(t,d)=>{t('BLOCKBUSTER MONTH',330,54);t(mname(busy),520,150,'#a4133c','Georgia');t(`${months[busy]} movies`,640,50);const max=months[busy];months.forEach((n,m)=>{const x=130+m*70,h=n/max*700;d.fillStyle=m===busy?'#a4133c':'#241a3d';d.fillRect(x,1500-h,52,h||6);d.font='800 30px Outfit';d.textAlign='center';d.fillText('JFMAMJJASOND'[m],x+26,1550)})}),
+  card('#1a0b2e','#fff7e8','#ff4d6d',t=>{big('THE BOX OFFICE',cur+sum(th).toLocaleString(),'spent in theatres','#ff4d6d')(t);if(th.length)t(`about ${cur}${Math.round(sum(th)/th.length)} a visit`,1360,48)}),
+  card('#3ee6c4','#082b24','#fff',(t,d)=>{t('THAT’S A WRAP',330,100);d.fillStyle='#fffdf5';d.fillRect(150,450,780,1150);d.fillStyle='#3ee6c4';[150,930].forEach(x=>{d.beginPath();d.arc(x,1240,44,0,7);d.fill()});t('ADMIT ONE',560,70,'#a4133c','Georgia');[['MOVIES',l.length],['THEATRE',house?.[0]||'–'],['COMPANION',mate?.[0]||'–'],['LANGUAGE',lang?.[0]||'–'],['BEST',best.title]].forEach(([k,v],i)=>{t(k,660+i*170,30,'#8b7658');t(v,725+i*170,56,'#241a3d','Outfit',700)});t(`SEE YOU IN ${+year+1}`,1540,44,'#a4133c')})
+ ].filter(Boolean);
+ wi=0;$('#msg').textContent='';
+ const box=document.createElement('div');box.id='wrapped';
+ box.innerHTML='<div id="bars"></div><img alt="Year wrapped card"><div class="row"><button data-wr="-1">Back</button><button data-wr="share" class="main">Share</button><button data-wr="1">Next</button><button data-wr="x">✕</button></div>';
+ document.body.appendChild(box);showCard();
+}
+function showCard(){
+ $('#wrapped img').src=wrapCards[wi].toDataURL('image/jpeg',.9);
+ $('#bars').innerHTML=wrapCards.map((_,i)=>`<i class="${i<=wi?'on2':''}"></i>`).join('');
+}
+function wrapAct(a){
+ if(a==='x')return $('#wrapped').remove();
+ if(a==='share')return wrapCards[wi].toBlob(async b=>{const f=new File([b],`wrapped-${wi+1}.png`,{type:'image/png'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else saveFile(f)});
+ wi=Math.max(0,Math.min(wrapCards.length-1,wi+(+a)));showCard();
+}
+document.addEventListener('click',ev=>{
+ const t=ev.target;
+ if(t.dataset.wr)wrapAct(t.dataset.wr);
+ else if(t.closest('#wrapped')&&t.tagName==='IMG')wrapAct(ev.clientX<innerWidth/2?-1:1);
+ if(t.id==='wrapbtn')wrapped($('#wrapyear').value);
+ if(t.id==='remind')reminders();
+ if(t.id==='backup')saveFile(new File([JSON.stringify({app:'movie-passport',items,extra,passport:profile})],`movie-passport-backup-${today()}.json`,{type:'application/json'}));
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='q')$('#sr').innerHTML=results(ev.target.value)});
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.id==='budget'){extra.budget=t.value;saveExtra();draw()}
+ if(t.id==='stubs'){extra.stubs=t.checked;saveExtra()}
+ if(t.id==='restore'&&t.files[0])restore(t.files[0]);
+ if(t.dataset.card){const n=t.closest('[data-th]').dataset.th;extra.theatres=extra.theatres||{};(extra.theatres[n]=extra.theatres[n]||{})[t.dataset.card]=t.value;saveExtra()}
+});
+function wrapBox(){
+ const y=[...new Set(seen().map(e=>String(e.date).slice(0,4)))].sort().reverse();
+ return y.length?`<section class="panel wrapbanner"><h2>🎞 Year Wrapped</h2><div class="row"><select id="wrapyear" aria-label="Wrapped year">${y.map(v=>`<option>${esc(v)}</option>`).join('')}</select><button id="wrapbtn" class="main">Play</button></div></section>`:'';
+}
 function start(){
  if(!window.firebase)return say('Could not load the login service. Check your internet and reopen.');
  if(firebaseConfig.apiKey==='PASTE_HERE')return say('Setup needed: add your Firebase values to config.js.');
@@ -658,15 +774,16 @@ function start(){
   stop=null;col=null;items=[];editing=null;ready=false;tab='Passport';
   if(!user){say('');return loginScreen()}
   say('Loading your passport…');
-  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
+  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button data-tab="Tools">🧰 My tools</button> <button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
   col=fs.collection('users').doc(user.uid).collection('visits');
-  stage=0;profile=null;editName=false;userDoc=fs.collection('users').doc(user.uid);
+  stage=0;profile=null;extra={};editName=false;userDoc=fs.collection('users').doc(user.uid);
   const pkey='pass-'+user.uid;
   try{profile=JSON.parse(localStorage.getItem(pkey))}catch(e){}
   profileReady=!!profile;
   if(stopProfile)stopProfile();
   stopProfile=userDoc.onSnapshot(d=>{
    const p=d.data()?.passport;
+   extra=d.data()?.extra||{};
    if(p){profile=p;try{localStorage.setItem(pkey,JSON.stringify(p))}catch(e){}}
    else if(d.metadata.fromCache)return;
    profileReady=true;
