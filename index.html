@@ -166,6 +166,10 @@ nav{grid-template-columns:1fr 1fr 70px 1fr 1fr}nav button{font-size:14px;padding
 #bars{display:flex;gap:4px;width:min(100%,420px)}#bars i{flex:1;height:4px;border-radius:4px;background:#555}#bars i.on2{background:#fff}
 @keyframes pop{from{opacity:.3;transform:scale(.96)}}
 #sharemenu{position:absolute;left:12px;right:12px;bottom:12px;max-width:420px;margin:auto;display:grid;gap:8px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.wall button{padding:0 0 6px;width:100%;overflow:hidden;font-size:12px;background:#120f2b}
+.wall img,.wall .blank{width:100%;aspect-ratio:2/3;object-fit:cover;display:grid;place-content:center;margin:0 0 4px}
+.wall span{display:block}.theatrebtn{width:100%;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -490,13 +494,13 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='wy'){wyear=ev.target.value;draw()}});
 function draw(){
- $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Watched:'Watched',Tools:'My tools',Summary:'Summary'}[tab];
+ $('#head').textContent=tab==='Add'?(editing?'Edit ticket':'New ticket'):{Passport:'My Movie Passport',Watchlist:'Watchlist',Watched:'Watched',Tools:'My tools',Theatres:'Theatres',Summary:'Summary'}[tab];
  const b=(t,n)=>`<button data-tab="${t}" class="${t===tab?'cur':''}">${n}</button>`;
  $('nav').innerHTML=b('Passport','Home')+b('Watchlist','Watchlist')+'<button class="add" data-tab="Add" aria-label="Add movie">+</button>'+b('Watched','Watched')+b('Summary','Summary');
  if(tab==='Add')$('nav').innerHTML='';
  const e=items.find(x=>x.id===openId),month=new Date().toLocaleDateString('en-CA').slice(0,7);
  const wish=items.filter(x=>x.type==='Watchlist');
- $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?wrapBox()+(budgetNote())+summaries():tab==='Tools'?tools():tab==='Watchlist'?(wmode='To watch',watchlist()+'<div class="calbtns"><button id="remind">⏰ Add reminders to phone calendar</button></div>'):tab==='Watched'?(wmode='Watched',watchlist())
+ $('#view').innerHTML=!ready?'':tab==='Add'?form():e?detail(e):tab==='Summary'?wrapBox()+(budgetNote())+summaries():tab==='Tools'?tools():tab==='Theatres'?theatres():tab==='Watchlist'?(wmode='To watch',watchlist()+'<div class="calbtns"><button id="remind">⏰ Add reminders to phone calendar</button></div>'):tab==='Watched'?(wmode='Watched','<button class="theatrebtn" data-tab="Theatres">🎭 View by theatre ›</button>'+watchlist())
  :home();
  sync();
 }
@@ -806,6 +810,13 @@ document.addEventListener('click',ev=>{
  $('#msg').textContent=`Renamed in ${l.length} movie${l.length===1?'':'s'}.`;
  setTimeout(draw,200);
 });
+function theatres(){
+ const th=seen().filter(e=>e.type==='Theatre');
+ return rank(th,e=>e.theatre).map(([n,v])=>{
+  const l=th.filter(e=>String(e.theatre||'').trim().toLowerCase()===n.toLowerCase());
+  return `<section class="panel"><h2>📍 ${esc(n)}</h2><p>${v} movie${v>1?'s':''} · ${money(sum(l))} spent</p><div class="wall">${[...l].reverse().map(e=>`<button data-open="${esc(e.id)}">${img(e.cover,'')||'<span class="blank">🎬</span>'}<span>${esc(e.title)}</span></button>`).join('')}</div></section>`;
+ }).join('')||'<p>Log a theatre visit to see it here.</p>';
+}
 function wrapBox(){
  const y=[...new Set(seen().map(e=>String(e.date).slice(0,4)))].sort().reverse();
  return y.length?`<section class="panel wrapbanner"><h2>🎞 Year Wrapped</h2><div class="row"><select id="wrapyear" aria-label="Wrapped year">${y.map(v=>`<option>${esc(v)}</option>`).join('')}</select><button id="wrapbtn" class="main">Play</button></div></section>`:'';
@@ -823,7 +834,7 @@ function start(){
   stop=null;col=null;items=[];editing=null;ready=false;tab='Passport';
   if(!user){say('');return loginScreen()}
   say('Loading your passport…');
-  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button data-tab="Tools">🧰 My tools</button> <button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
+  openId=period=null;$('#who').innerHTML=`<details><summary aria-label="Account">${esc(user.email[0].toUpperCase())}</summary><div><p>${esc(user.email)}</p><button data-tab="Theatres">🎭 Theatres</button> <button data-tab="Tools">🧰 My tools</button> <button id="editpass">Edit passport details</button> <button data-auth="out">Log out</button></div></details>`;
   col=fs.collection('users').doc(user.uid).collection('visits');
   stage=0;profile=null;extra={};editName=false;userDoc=fs.collection('users').doc(user.uid);
   const pkey='pass-'+user.uid;
