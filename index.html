@@ -523,11 +523,11 @@ async function search(){
  if(!key){out.innerHTML='<label>Paste your TMDB API key (one time)<input id="key"></label><button type="button" id="savekey">Save key and search</button>';return}
  out.textContent='Searching…';
  try{
-  const r=await fetch('https://api.themoviedb.org/3/search/movie?api_key='+encodeURIComponent(key)+'&query='+encodeURIComponent(q));
+  const r=await fetch('https://api.themoviedb.org/3/search/multi?api_key='+encodeURIComponent(key)+'&query='+encodeURIComponent(q));
   if(r.status===401){localStorage.removeItem('tmdb');out.textContent='That key was rejected. Tap search to enter it again.';return}
   if(!r.ok)throw 0;
-  found=(await r.json()).results.slice(0,9);
-  out.innerHTML=found.length?'<div class="grid">'+found.map((m,i)=>`<button type="button" data-hit="${i}">${m.poster_path?img('https://image.tmdb.org/t/p/w185'+m.poster_path,''):''}<br>${esc(m.title)} ${esc((m.release_date||'').slice(0,4))}</button>`).join('')+'</div>':'No match found. You can add a cover from your gallery.';
+  found=(await r.json()).results.filter(m=>m.media_type==='movie'||m.media_type==='tv').map(m=>m.media_type==='tv'?{...m,tv:true,title:m.name,release_date:m.first_air_date}:m).slice(0,12);
+  out.innerHTML=found.length?'<div class="grid">'+found.map((m,i)=>`<button type="button" data-hit="${i}">${m.poster_path?img('https://image.tmdb.org/t/p/w185'+m.poster_path,''):''}<br>${esc(m.title)} ${esc((m.release_date||'').slice(0,4))}${m.tv?' · Series':''}</button>`).join('')+'</div>':'No match found. You can add a cover from your gallery.';
  }catch(x){out.textContent='Search failed. Check your connection and try again.'}
 }
 const hm=n=>+n>0?`${Math.floor(n/60)}h ${Math.round(n%60)}m`:'';
@@ -538,6 +538,9 @@ function pick(m){
  if(m.poster_path){const u='https://image.tmdb.org/t/p/w342'+m.poster_path,c=f.elements.cover;c.value=u;c.parentNode.querySelector('div').innerHTML=img(u,'Poster')}
  $('#hits').textContent='';sync();
  const box=f.elements.runtime;box.value='';
+ const anime=m.original_language==='ja'&&m.genre_ids?.includes(16),kind=anime?'Anime':m.tv?'Series':'Movie';
+ [...f.elements.kind].forEach(x=>x.checked=x.value===kind);
+ if(m.tv){f.elements.venue.value='OTT';sync();$('#msg').textContent='Series: type the total minutes you watched.';return}
  fetch('https://api.themoviedb.org/3/movie/'+m.id+'?api_key='+encodeURIComponent(localStorage.getItem('tmdb')))
   .then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(box.isConnected&&f.elements.title.value===m.title&&!box.value)box.value=j.runtime||''})
   .catch(()=>{$('#msg').textContent='Runtime not found. You can type it in.'});
